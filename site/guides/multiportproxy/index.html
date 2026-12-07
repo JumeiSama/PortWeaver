@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MultiPortProxy 与 PortWeaver：项目关系、Mac 版本和配置迁移 | PortWeaver</title>
+<meta name="description" content="PortWeaver 是基于 shao-ye/MultiPortProxy 独立维护的衍生项目。了解 macOS Apple Silicon 安装包、内置双内核、跨订阅组合与旧配置迁移方式。">
+<link rel="canonical" href="https://jumeisama.github.io/PortWeaver/guides/multiportproxy/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PortWeaver">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="MultiPortProxy 与 PortWeaver：项目关系、Mac 版本和配置迁移 | PortWeaver">
+<meta property="og:description" content="PortWeaver 是基于 shao-ye/MultiPortProxy 独立维护的衍生项目。了解 macOS Apple Silicon 安装包、内置双内核、跨订阅组合与旧配置迁移方式。">
+<meta property="og:url" content="https://jumeisama.github.io/PortWeaver/guides/multiportproxy/">
+<meta property="og:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PortWeaver — Multi-port proxy for macOS and Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MultiPortProxy 与 PortWeaver：项目关系、Mac 版本和配置迁移 | PortWeaver">
+<meta name="twitter:description" content="PortWeaver 是基于 shao-ye/MultiPortProxy 独立维护的衍生项目。了解 macOS Apple Silicon 安装包、内置双内核、跨订阅组合与旧配置迁移方式。">
+<meta name="twitter:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" type="image/png" href="/PortWeaver/assets/icon.png">
+<link rel="stylesheet" href="/PortWeaver/assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "MultiPortProxy 与 PortWeaver：项目关系、Mac 版本和配置迁移 | PortWeaver", "description": "PortWeaver 是基于 shao-ye/MultiPortProxy 独立维护的衍生项目。了解 macOS Apple Silicon 安装包、内置双内核、跨订阅组合与旧配置迁移方式。", "url": "https://jumeisama.github.io/PortWeaver/guides/multiportproxy/", "inLanguage": "zh-CN", "isPartOf": {"@type": "WebSite", "name": "PortWeaver", "url": "https://jumeisama.github.io/PortWeaver/"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PortWeaver", "item": "https://jumeisama.github.io/PortWeaver/"}, {"@type": "ListItem", "position": 2, "name": "使用教程", "item": "https://jumeisama.github.io/PortWeaver/guides/"}, {"@type": "ListItem", "position": 3, "name": "MultiPortProxy 与 PortWeaver：项目关系、Mac 版本和配置迁移 | PortWeaver", "item": "https://jumeisama.github.io/PortWeaver/guides/multiportproxy/"}]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<nav aria-label="主导航"><div class="wrap">
+  <a class="logo" href="/PortWeaver/"><img src="/PortWeaver/assets/icon.png" width="26" height="26" alt="" class="logo-icon">PortWeaver</a>
+  <span class="spacer"></span>
+  <a class="navlink" href="/PortWeaver/guides/">使用教程</a>
+  <a class="navlink" href="/PortWeaver/#download">下载</a>
+  <a class="language-link" href="/PortWeaver/en/" lang="en" hreflang="en">English</a>
+  <a class="btn" href="https://github.com/JumeiSama/PortWeaver">GitHub</a>
+</div></nav>
+<main id="main">
+<article class="article">
+<div class="breadcrumbs"><a href="/PortWeaver/">首页</a> / <a href="/PortWeaver/guides/">使用教程</a></div>
+<h1>MultiPortProxy 与 PortWeaver：项目关系、Mac 版本和配置迁移</h1><p class="lead">如果你在查找 MultiPortProxy 的多端口代理用法或 Mac 上的相关方案，这里说明 PortWeaver 的来源、功能与迁移边界。</p><p class="updated">适用于 PortWeaver v1.2.0 · 更新于 2026 年 12 月 7 日</p>
+
+<h2>PortWeaver 是什么？</h2>
+<p>PortWeaver 基于 <a href="https://github.com/shao-ye/MultiPortProxy">shao-ye/MultiPortProxy</a> 开发，由 <a href="https://github.com/JumeiSama">JumeiSama</a> 独立维护，采用不同的名称和图标。它是衍生项目，不是上游的官方版本或官方更名。</p>
+<p>项目保留原作者版权与 MIT 许可。内置的 mihomo、Xray 等组件适用各自许可，详见 <a href="https://github.com/JumeiSama/PortWeaver/blob/main/THIRD_PARTY_NOTICES.md">第三方说明</a>。这里介绍 PortWeaver 的行为，不对上游当前功能作比较。</p>
+<h2>当前提供哪些功能？</h2>
+<ul><li>macOS 13+ Apple Silicon 的 DMG / ZIP，以及 Windows 10/11 x64 的 ZIP 安装包。</li><li>随应用提供 mihomo 与 Xray，无需手动下载或指定内核。</li><li>导入 Clash / v2ray 订阅，从不同订阅中挑选节点同时使用。</li><li>每个启用节点对应独立 HTTP / SOCKS5 端口，提供筛选、测速与明暗主题。</li></ul>
+<p>Mac 安装步骤见 <a href="/PortWeaver/guides/macos-multi-port-proxy/">Mac 多端口代理教程</a>；混合节点的步骤见 <a href="/PortWeaver/guides/clash-multiple-nodes/">Clash / v2ray 多节点教程</a>。节点服务与订阅需要自行准备。</p>
+<h2>Mac 上如何迁移旧配置？</h2>
+<p>首次运行且 PortWeaver 配置尚不存在时，应用会尝试读取旧的 <code>~/Library/Application Support/MultiPortProxy/</code> 配置目录，将可读取的节点与偏好另存到 <code>~/Library/Application Support/PortWeaver/</code>。</p>
+<ol><li>退出旧应用并备份旧目录中的 <code>state.json</code>。</li><li>安装并首次打开 PortWeaver，检查节点、端口和偏好。</li><li>确认结果后手动启动服务。迁移不会自动启动代理，旧文件保持原样。</li></ol>
+<p>已有 PortWeaver 配置时，以它为准，不会再次覆盖迁移。旧的手动内核路径不再使用。如果原配置来自其他目录或格式，请通过订阅地址或分享链接重新导入，并保留备份。</p>
+<h2>Windows 上如何处理原配置？</h2>
+<p>Windows 版配置位于程序所在目录。先备份旧的 <code>state.json</code>，退出旧程序后，将兼容的配置副本放入新版本所在目录，再检查节点和端口。不要让两个程序同时写同一份配置或争用相同的本地端口。</p>
+<h2>在哪里反馈问题？</h2>
+<p>PortWeaver 的安装、订阅或界面问题，请提交到 <a href="https://github.com/JumeiSama/PortWeaver/issues">PortWeaver Issues</a>，附系统版本、应用版本、复现步骤与脱敏日志。不要在反馈中粘贴真实订阅令牌或节点密码。</p>
+<p><a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases">下载 PortWeaver</a></p>
+<aside class="related"><h2>继续阅读</h2><p><a href="/PortWeaver/guides/">全部使用教程</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/docs/usage.md">完整使用说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">反馈问题</a></p></aside>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>PortWeaver · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/THIRD_PARTY_NOTICES.md">第三方说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">问题反馈</a></p>
+  <p>由 JumeiSama 维护，基于 <a href="https://github.com/shao-ye/MultiPortProxy">MultiPortProxy</a> 开发并保留原作者版权。</p>
+</div></footer>
+</body>
+</html>

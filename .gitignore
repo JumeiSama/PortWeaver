@@ -5,8 +5,9 @@ runtime/
 # 编译产物
 *.exe
 *.exe~
-MultiPortProxy
-PortWeaver
+# 仅忽略仓库根目录的可执行文件，避免误排除同名的教程目录。
+/MultiPortProxy
+/PortWeaver
 dist/
 
 # 内核由构建脚本校验并嵌入，不将大型二进制提交到 Git
