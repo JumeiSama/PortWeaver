@@ -1,0 +1,70 @@
+name: Publish Website
+
+# 网站有独立的发布流程；只在公开页面或相关检查变更时运行。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'scripts/check_site.py'
+      - 'scripts/site_indexnow.py'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'scripts/check_site.py'
+      - 'scripts/site_indexnow.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: 检查页面、链接、搜索元数据与站点地图
+        run: python scripts/check_site.py
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/configure-pages@v6
+      - name: 添加站点所有权验证文件
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: python scripts/site_indexnow.py prepare
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: 发布 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+      - name: 通知支持 IndexNow 的搜索引擎
+        # 通知失败应明确显示，但不撤回已经成功发布的网站。
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: python scripts/site_indexnow.py submit

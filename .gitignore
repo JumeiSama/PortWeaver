@@ -37,3 +37,6 @@ Thumbs.db
 *.syso
 
 __pycache__/
+
+# IndexNow 验证文件只在部署时从 secret 生成，不进入 Git 历史。
+site/indexnow-*.txt

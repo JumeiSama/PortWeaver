@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clash / v2ray 多节点同时使用：从不同订阅组合代理线路 | PortWeaver</title>
+<meta name="description" content="用 PortWeaver 导入多个 Clash 或 v2ray 订阅，跨来源选择节点，为每个节点分配独立本地 HTTP / SOCKS5 端口，同时供不同应用使用。">
+<link rel="canonical" href="https://jumeisama.github.io/PortWeaver/guides/clash-multiple-nodes/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PortWeaver">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="Clash / v2ray 多节点同时使用：从不同订阅组合代理线路 | PortWeaver">
+<meta property="og:description" content="用 PortWeaver 导入多个 Clash 或 v2ray 订阅，跨来源选择节点，为每个节点分配独立本地 HTTP / SOCKS5 端口，同时供不同应用使用。">
+<meta property="og:url" content="https://jumeisama.github.io/PortWeaver/guides/clash-multiple-nodes/">
+<meta property="og:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PortWeaver — Multi-port proxy for macOS and Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Clash / v2ray 多节点同时使用：从不同订阅组合代理线路 | PortWeaver">
+<meta name="twitter:description" content="用 PortWeaver 导入多个 Clash 或 v2ray 订阅，跨来源选择节点，为每个节点分配独立本地 HTTP / SOCKS5 端口，同时供不同应用使用。">
+<meta name="twitter:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" type="image/png" href="/PortWeaver/assets/icon.png">
+<link rel="stylesheet" href="/PortWeaver/assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Clash / v2ray 多节点同时使用：从不同订阅组合代理线路 | PortWeaver", "description": "用 PortWeaver 导入多个 Clash 或 v2ray 订阅，跨来源选择节点，为每个节点分配独立本地 HTTP / SOCKS5 端口，同时供不同应用使用。", "url": "https://jumeisama.github.io/PortWeaver/guides/clash-multiple-nodes/", "inLanguage": "zh-CN", "isPartOf": {"@type": "WebSite", "name": "PortWeaver", "url": "https://jumeisama.github.io/PortWeaver/"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PortWeaver", "item": "https://jumeisama.github.io/PortWeaver/"}, {"@type": "ListItem", "position": 2, "name": "使用教程", "item": "https://jumeisama.github.io/PortWeaver/guides/"}, {"@type": "ListItem", "position": 3, "name": "Clash / v2ray 多节点同时使用：从不同订阅组合代理线路 | PortWeaver", "item": "https://jumeisama.github.io/PortWeaver/guides/clash-multiple-nodes/"}]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<nav aria-label="主导航"><div class="wrap">
+  <a class="logo" href="/PortWeaver/"><img src="/PortWeaver/assets/icon.png" width="26" height="26" alt="" class="logo-icon">PortWeaver</a>
+  <span class="spacer"></span>
+  <a class="navlink" href="/PortWeaver/guides/">使用教程</a>
+  <a class="navlink" href="/PortWeaver/#download">下载</a>
+  <a class="language-link" href="/PortWeaver/en/" lang="en" hreflang="en">English</a>
+  <a class="btn" href="https://github.com/JumeiSama/PortWeaver">GitHub</a>
+</div></nav>
+<main id="main">
+<article class="article">
+<div class="breadcrumbs"><a href="/PortWeaver/">首页</a> / <a href="/PortWeaver/guides/">使用教程</a></div>
+<h1>Clash / v2ray 多节点同时使用：从不同订阅组合代理线路</h1><p class="lead">把订阅 A 的一个节点与订阅 B 的另一个节点一起启用，再分别连接它们的端口，无需在同一个节点选择器里来回切换。</p><p class="updated">适用于 PortWeaver v1.2.0 · 更新于 2026 年 12 月 7 日</p>
+
+<h2>1. 分别导入两个订阅</h2>
+<p>在「订阅管理」中填写第一个订阅地址，可命名为「工作线路」；导入完成后，再添加第二个订阅，例如「备用线路」。两者可以使用不同格式：Clash 的 YAML / JSON 与 v2ray 的明文 / Base64 都支持。</p>
+<img loading="lazy" src="/PortWeaver/assets/subscriptions.png" width="3040" height="2100" alt="PortWeaver 订阅管理页，分别导入 Clash 和 v2ray 示例订阅">
+<p class="caption">截图使用示例订阅与节点，不包含可直接使用的代理服务。</p>
+<h2>2. 从不同来源选择节点</h2>
+<ol><li>点击第一个订阅卡片的「选择节点」，勾选你要使用的节点。</li><li>通过来源筛选切换到第二个订阅，继续勾选。切换筛选不会清空已有勾选。</li><li>点击「启用所选」，再切回「全部来源」检查启用状态。</li></ol>
+<p>也可以逐个打开节点的「启用」开关。新订阅节点默认关闭，所以只导入订阅还不会自动运行其中所有节点。不同订阅中的同名节点可以同时启用。</p>
+<h2>3. 将不同应用连接到不同端口</h2>
+<p>点击「启动服务」，然后从节点列表复制每个节点的代理地址。例如，让应用 A 使用节点 A 的 <code>127.0.0.1:20001</code>，应用 B 使用节点 B 的 <code>127.0.0.1:20002</code>。端口只是示例，请以列表中的实际地址为准。</p>
+<img loading="lazy" src="/PortWeaver/assets/screenshot.png" width="3040" height="2100" alt="PortWeaver 同时启用不同订阅中的节点，每个节点显示独立端口">
+<div class="callout">这是多个节点分别提供本地端口，并不是把多个节点合成一条连接，也不会叠加单个下载的带宽。出口是否不同，取决于所选远程节点。</div>
+<h2>刷新订阅会怎样？</h2>
+<p>点击「更新」或「更新全部」手动刷新。匹配到的原节点保留端口与启用状态；新节点等待你选择，已下架节点被移除。刷新失败时保留上一次成功导入的节点。运行期间修改了需要应用的配置时，点击「立即应用」。</p>
+<h2>支持范围与导入失败排查</h2>
+<ul><li>导入的是节点，不会导入 Clash 规则、代理组或原配置的监听端口。</li><li>只有 <code>proxy-providers</code> 的配置需要使用其中实际的订阅地址。</li><li>支持 VLESS、VMess、Trojan、Shadowsocks、Hysteria2 及 VLESS XHTTP 分享链接；Clash YAML 形式的 XHTTP 和依赖 <code>dialer-proxy</code> 的链式节点暂不支持。</li><li>单份订阅上限为 8 MB、10000 个节点。不支持的条目会显示跳过原因。</li></ul>
+<p>订阅由本机获取并解析，不经过第三方转换服务。订阅地址可能包含访问令牌，分享截图时请遮盖自己的完整链接。</p>
+<p><a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases">下载并组合你的节点</a></p>
+<aside class="related"><h2>继续阅读</h2><p><a href="/PortWeaver/guides/">全部使用教程</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/docs/usage.md">完整使用说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">反馈问题</a></p></aside>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>PortWeaver · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/THIRD_PARTY_NOTICES.md">第三方说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">问题反馈</a></p>
+  <p>由 JumeiSama 维护，基于 <a href="https://github.com/shao-ye/MultiPortProxy">MultiPortProxy</a> 开发并保留原作者版权。</p>
+</div></footer>
+</body>
+</html>

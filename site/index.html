@@ -3,382 +3,79 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PortWeaver · 多端口代理 · 项目主页</title>
-<meta name="description" content="把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。内置 mihomo / Xray 双内核，支持 macOS Apple Silicon 与 Windows。">
-<link rel="icon" type="image/png" href="assets/icon.png">
-<style>
-  :root {
-    --bg: #0b0e14;
-    --bg2: #11151f;
-    --card: #161b27;
-    --border: #232a3a;
-    --text: #e4e8f1;
-    --muted: #8a93a6;
-    --brand: #3b82f6;
-    --brand2: #06b6d4;
-    --accent: #34d399;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: inherit; text-decoration: none; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-
-  nav {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(11,14,20,.8); backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-  }
-  nav .wrap { display: flex; align-items: center; height: 62px; gap: 20px; }
-  .logo { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; }
-  .logo .logo-icon { width: 26px; height: 26px; display: block; }
-  nav .spacer { flex: 1; }
-  nav a.navlink { color: var(--muted); font-size: 14px; transition: color .2s; }
-  nav a.navlink:hover { color: var(--text); }
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 9px 18px; border-radius: 9px; font-size: 14px; font-weight: 600;
-    border: 1px solid var(--border); background: var(--card); transition: all .2s;
-  }
-  .btn:hover { border-color: var(--brand); transform: translateY(-1px); }
-  .btn.primary { background: linear-gradient(135deg, var(--brand), var(--brand2)); border: none; color: #fff; }
-  .btn.primary:hover { box-shadow: 0 8px 24px rgba(59,130,246,.35); }
-  .language-menu { position: relative; }
-  .language-trigger {
-    display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px;
-    border: 1px solid rgba(138,147,166,.24); border-radius: 999px;
-    color: var(--text); background: rgba(22,27,39,.72); cursor: pointer;
-    font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .01em;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.04); transition: border-color .2s, background .2s, box-shadow .2s;
-  }
-  .language-trigger:hover,
-  .language-menu.open .language-trigger {
-    border-color: rgba(59,130,246,.58); background: rgba(25,31,45,.95);
-    box-shadow: 0 10px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06);
-  }
-  .language-trigger svg { width: 16px; height: 16px; color: var(--brand2); }
-  .language-current { min-width: 46px; text-align: left; }
-  .language-chev {
-    width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
-    transform: rotate(45deg) translateY(-2px); transition: transform .2s;
-  }
-  .language-menu.open .language-chev { transform: rotate(225deg) translateY(-1px); }
-  .language-list {
-    position: absolute; right: 0; top: calc(100% + 10px); width: 178px; padding: 8px;
-    border: 1px solid rgba(138,147,166,.18); border-radius: 14px;
-    background: rgba(17,21,31,.96); backdrop-filter: blur(16px);
-    box-shadow: 0 22px 55px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
-    opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98);
-    transition: opacity .16s, transform .16s, visibility .16s; z-index: 80;
-  }
-  .language-menu.open .language-list { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
-  .language-option {
-    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    border: 0; border-radius: 10px; padding: 10px 10px; color: var(--text);
-    background: transparent; cursor: pointer; text-align: left; font: inherit;
-  }
-  .language-option:hover { background: rgba(59,130,246,.11); }
-  .language-option.active { background: rgba(59,130,246,.16); }
-  .language-option span:first-child { font-weight: 700; font-size: 13px; }
-  .language-option span:last-child { color: var(--muted); font-size: 12px; }
-  .language-option.active::after {
-    content: ""; width: 7px; height: 7px; border-radius: 999px; background: var(--brand2);
-    box-shadow: 0 0 0 4px rgba(6,182,212,.12); margin-left: auto;
-  }
-
-  header { padding: 60px 0 44px; text-align: center; position: relative; overflow: hidden; }
-  header::before {
-    content: ""; position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
-    width: 900px; height: 500px; background: radial-gradient(ellipse, rgba(59,130,246,.18), transparent 70%);
-    pointer-events: none;
-  }
-  .tag {
-    display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 12.5px;
-    color: var(--brand2); background: rgba(6,182,212,.1); border: 1px solid rgba(6,182,212,.25);
-    margin-bottom: 22px;
-  }
-  h1 {
-    font-size: 52px; line-height: 1.15; font-weight: 800; letter-spacing: -1px;
-    background: linear-gradient(120deg, #fff 30%, #9bc2ff); -webkit-background-clip: text;
-    background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px;
-  }
-  header .sub { font-size: 18px; color: var(--muted); max-width: 660px; margin: 0 auto 34px; }
-  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-
-  section { padding: 44px 0; scroll-margin-top: 62px; }
-  .section-title { text-align: center; margin-bottom: 14px; font-size: 32px; font-weight: 700; }
-  .section-desc { text-align: center; color: var(--muted); margin-bottom: 28px; }
-
-  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .feature {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
-    transition: all .25s;
-  }
-  .feature:hover { border-color: var(--brand); transform: translateY(-3px); }
-  .feature .icon { font-size: 26px; margin-bottom: 12px; }
-  .feature h3 { font-size: 16.5px; margin-bottom: 8px; }
-  .feature p { font-size: 13.5px; color: var(--muted); }
-
-  .shot { text-align: center; }
-  .shot img {
-    max-width: 100%; border-radius: 14px; border: 1px solid var(--border);
-    box-shadow: 0 30px 80px rgba(0,0,0,.5);
-  }
-
-  .download-box {
-    background: linear-gradient(135deg, var(--bg2), var(--card)); border: 1px solid var(--border);
-    border-radius: 18px; padding: 48px; text-align: center; max-width: 640px; margin: 0 auto;
-  }
-  .download-box .note { color: var(--muted); font-size: 13px; margin-top: 18px; }
-
-  .steps { text-align: left; max-width: 480px; margin: 24px auto 0; padding-left: 22px; color: var(--muted); font-size: 14px; }
-  .steps li + li { margin-top: 8px; }
-  :focus-visible { outline: 2px solid var(--brand2); outline-offset: 4px; }
-  footer { border-top: 1px solid var(--border); padding: 36px 0; text-align: center; color: var(--muted); font-size: 13px; }
-  footer a { color: var(--brand2); }
-
-  @media (max-width: 760px) {
-    h1 { font-size: 36px; }
-    .features { grid-template-columns: 1fr; }
-    nav .navlink { display: none; }
-    nav .wrap { gap: 10px; padding: 0 14px; }
-    .btn { padding: 8px 12px; }
-    .language-current { min-width: 28px; }
-    .language-trigger { padding: 0 10px; }
-    .language-list { right: -42px; }
-    .download-box { padding: 32px 20px; }
-  }
-  /* 小屏幕压缩导航间距并省略语言装饰图标，保留完整名称与操作入口，避免横向滚动。 */
-  @media (max-width: 360px) {
-    nav .wrap { gap: 8px; padding: 0 12px; }
-    .logo { font-size: 15px; gap: 6px; }
-    .language-trigger svg { display: none; }
-    .language-trigger { gap: 6px; padding: 0 8px; }
-    .language-current { min-width: 22px; }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
-</style>
+<title>PortWeaver 多端口代理 | macOS / Windows · MultiPortProxy 衍生项目</title>
+<meta name="description" content="PortWeaver 是基于 MultiPortProxy 的多端口代理桌面工具，内置 mihomo / Xray，支持 macOS Apple Silicon、Windows、Clash / v2ray 订阅导入及跨订阅节点组合，每个节点使用独立 HTTP / SOCKS5 端口。">
+<link rel="canonical" href="https://jumeisama.github.io/PortWeaver/">
+<link rel="alternate" hreflang="zh-CN" href="https://jumeisama.github.io/PortWeaver/">
+<link rel="alternate" hreflang="en" href="https://jumeisama.github.io/PortWeaver/en/">
+<link rel="alternate" hreflang="x-default" href="https://jumeisama.github.io/PortWeaver/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PortWeaver">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="PortWeaver 多端口代理 | macOS / Windows · MultiPortProxy 衍生项目">
+<meta property="og:description" content="PortWeaver 是基于 MultiPortProxy 的多端口代理桌面工具，内置 mihomo / Xray，支持 macOS Apple Silicon、Windows、Clash / v2ray 订阅导入及跨订阅节点组合，每个节点使用独立 HTTP / SOCKS5 端口。">
+<meta property="og:url" content="https://jumeisama.github.io/PortWeaver/">
+<meta property="og:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PortWeaver — Multi-port proxy for macOS and Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PortWeaver 多端口代理 | macOS / Windows · MultiPortProxy 衍生项目">
+<meta name="twitter:description" content="PortWeaver 是基于 MultiPortProxy 的多端口代理桌面工具，内置 mihomo / Xray，支持 macOS Apple Silicon、Windows、Clash / v2ray 订阅导入及跨订阅节点组合，每个节点使用独立 HTTP / SOCKS5 端口。">
+<meta name="twitter:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" type="image/png" href="/PortWeaver/assets/icon.png">
+<link rel="stylesheet" href="/PortWeaver/assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "PortWeaver 多端口代理 | macOS / Windows · MultiPortProxy 衍生项目", "description": "PortWeaver 是基于 MultiPortProxy 的多端口代理桌面工具，内置 mihomo / Xray，支持 macOS Apple Silicon、Windows、Clash / v2ray 订阅导入及跨订阅节点组合，每个节点使用独立 HTTP / SOCKS5 端口。", "url": "https://jumeisama.github.io/PortWeaver/", "inLanguage": "zh-CN", "isPartOf": {"@type": "WebSite", "name": "PortWeaver", "url": "https://jumeisama.github.io/PortWeaver/"}, "mainEntity": {"@type": "SoftwareApplication", "name": "PortWeaver", "url": "https://jumeisama.github.io/PortWeaver/", "description": "PortWeaver 是基于 MultiPortProxy 的多端口代理桌面工具，内置 mihomo / Xray，支持 macOS Apple Silicon、Windows、Clash / v2ray 订阅导入及跨订阅节点组合，每个节点使用独立 HTTP / SOCKS5 端口。", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 13+ (Apple Silicon), Windows 10/11 (x64)", "downloadUrl": "https://github.com/JumeiSama/PortWeaver/releases", "isBasedOn": "https://github.com/shao-ye/MultiPortProxy", "author": {"@type": "Person", "name": "JumeiSama", "url": "https://github.com/JumeiSama"}}}</script>
 </head>
 <body>
-
-<nav>
-  <div class="wrap">
-    <span class="logo"><img src="assets/icon.png" alt="PortWeaver" class="logo-icon">PortWeaver</span>
-    <span class="spacer"></span>
-    <a class="navlink" href="#features" data-i18n="navFeatures">特性</a>
-    <a class="navlink" href="#screenshot" data-i18n="navScreenshot">截图</a>
-    <a class="navlink" href="#download" data-i18n="navDownload">下载</a>
-    <div class="language-menu" id="languageMenu">
-      <button class="language-trigger" id="languageTrigger" type="button" aria-haspopup="true" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M3.6 9h16.8M3.6 15h16.8M12 3c2.1 2.3 3.2 5.3 3.2 9S14.1 18.7 12 21M12 3c-2.1 2.3-3.2 5.3-3.2 9s1.1 6.7 3.2 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-        <span class="language-current" id="languageCurrent">中文</span>
-        <span class="language-chev" aria-hidden="true"></span>
-      </button>
-      <div class="language-list" role="menu" aria-labelledby="languageTrigger">
-        <button class="language-option" type="button" data-lang="zh-CN" role="menuitem">
-          <span>简体中文</span><span>ZH</span>
-        </button>
-        <button class="language-option" type="button" data-lang="en" role="menuitem">
-          <span>English</span><span>EN</span>
-        </button>
-      </div>
-    </div>
-    <a class="btn" href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener">GitHub</a>
+<a class="skip-link" href="#main">跳到正文</a>
+<nav aria-label="主导航"><div class="wrap">
+  <a class="logo" href="/PortWeaver/"><img src="/PortWeaver/assets/icon.png" width="26" height="26" alt="" class="logo-icon">PortWeaver</a>
+  <span class="spacer"></span>
+  <a class="navlink" href="/PortWeaver/guides/">使用教程</a>
+  <a class="navlink" href="/PortWeaver/#download">下载</a>
+  <a class="language-link" href="/PortWeaver/en/" lang="en" hreflang="en">English</a>
+  <a class="btn" href="https://github.com/JumeiSama/PortWeaver">GitHub</a>
+</div></nav>
+<main id="main">
+<header><div class="wrap">
+  <span class="tag">内置双内核 · macOS / Windows</span>
+  <h1>PortWeaver <span class="hero-divider" aria-hidden="true">·</span> <span class="hero-topic">多端口代理</span></h1>
+  <p class="sub">从不同的 Clash / v2ray 订阅选择节点，<br>为每条线路分配独立的 <strong>HTTP / SOCKS5</strong> 端口。</p>
+  <div class="cta"><a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases">下载 PortWeaver</a><a class="btn" href="/PortWeaver/guides/">查看使用教程</a></div>
+  <p class="origin">基于 <a href="https://github.com/shao-ye/MultiPortProxy">MultiPortProxy</a> 独立维护，内置 mihomo 与 Xray，无需另装客户端或指定内核。</p>
+</div></header>
+<section id="features"><div class="wrap">
+  <h2 class="section-title">每条线路，各有端口</h2>
+  <p class="section-desc">让不同应用或浏览器环境，同时使用不同的代理节点。</p>
+  <div class="features">
+    <div class="feature"><div class="icon" aria-hidden="true">🔀</div><h3>多端口映射</h3><p>每个启用的节点使用独立端口，同一端口同时接受 HTTP 与 SOCKS5 连接。</p></div>
+    <div class="feature"><div class="icon" aria-hidden="true">📋</div><h3>跨订阅组合</h3><p>导入 Clash / v2ray 订阅，混合选择不同来源中的节点，一起使用。</p></div>
+    <div class="feature"><div class="icon" aria-hidden="true">⚡</div><h3>内置 mihomo / Xray</h3><p>双内核随安装包提供，自动加载；支持 Mac Apple Silicon 与 Windows x64。</p></div>
   </div>
-</nav>
-
-<header>
-  <div class="wrap">
-    <span class="tag" data-i18n="heroTag">内置双内核 · macOS / Windows</span>
-    <h1 data-i18n="heroTitle">PortWeaver · 多端口代理</h1>
-    <p class="sub" data-i18n-html="heroSubtitle">从多个订阅中选择节点，为每个节点分配独立的 <strong>HTTP / SOCKS5</strong> 端口。</p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases" data-i18n="downloadWindows">下载 PortWeaver</a>
-      <a class="btn" href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener" data-i18n="openSource">GitHub 开源</a>
-    </div>
-
-  </div>
-</header>
-
-<section id="features">
-  <div class="wrap">
-    <h2 class="section-title" data-i18n="featuresTitle">核心特性</h2>
-    <p class="section-desc" data-i18n="featuresDesc">选好节点，复制端口，即可连接。</p>
-    <div class="features">
-      <div class="feature"><div class="icon">🔀</div><h3 data-i18n="featurePortsTitle">多端口映射</h3><p data-i18n="featurePortsText">每个节点独占一个本地端口，同一端口同时支持 socks5 和 http，互不干扰。</p></div>
-      <div class="feature"><div class="icon">📋</div><h3 data-i18n="featureImportTitle">跨订阅组合</h3><p data-i18n="featureImportText">导入 Clash / v2ray 订阅，混合选择不同订阅中的节点。</p></div>
-      <div class="feature"><div class="icon">♻️</div><h3 data-i18n="featureReuseTitle">内置 mihomo / Xray</h3><p data-i18n="featureReuseText">双内核随应用分发，自动校验并释放，无需安装其他客户端或指定内核路径。</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="screenshot" style="background:var(--bg2);">
-  <div class="wrap shot">
-    <h2 class="section-title" data-i18n="screenshotTitle">界面预览</h2>
-    <p class="section-desc" data-i18n="screenshotDesc">全新明暗主题界面，macOS 原生 WebKit 窗口，支持搜索、筛选与批量管理</p>
-    <img loading="lazy" src="assets/screenshot.png" alt="PortWeaver 应用界面" data-i18n-attr="alt:screenshotAlt">
-  </div>
-</section>
-
-<section id="download">
-  <div class="wrap">
-    <div class="download-box">
-      <h2 class="section-title" style="margin-bottom:10px;" data-i18n="downloadTitle">立即下载</h2>
-      <p class="section-desc" style="margin-bottom:26px;" data-i18n="downloadDesc">Mac 选择 DMG，Windows 选择 ZIP。</p>
-      <a class="btn primary" style="font-size:15px;padding:13px 28px;" href="https://github.com/JumeiSama/PortWeaver/releases" data-i18n="downloadExe">选择 macOS / Windows 安装包</a>
-      <ol class="steps">
-        <li data-i18n="stepInstall">Mac 拖入「应用程序」；Windows 解压运行。</li>
-        <li data-i18n="stepSelect">添加订阅，在节点列表启用需要的线路。</li>
-        <li data-i18n="stepStart">启动服务，将节点的本地地址填入应用代理设置。</li>
-      </ol>
-      <p class="note" data-i18n="downloadNote">支持 macOS 13+ Apple Silicon 与 Windows 10/11 x64，发行包已内置双内核。</p>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    PortWeaver · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/LICENSE">MIT License</a> ·
-    <a href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener">GitHub</a> ·
-    <a href="https://github.com/JumeiSama/PortWeaver/issues" data-i18n="feedback">问题反馈</a>
-  </div>
-</footer>
-
-<script>
-const translations = {
-  'zh-CN': {
-    pageTitle: 'PortWeaver · 多端口代理 · 项目主页',
-    metaDescription: '把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。内置 mihomo / Xray 双内核，支持 macOS Apple Silicon 与 Windows。',
-    feedback: '问题反馈',
-    navFeatures: '特性',
-    navScreenshot: '截图',
-    navDownload: '下载',
-    heroTag: '内置双内核 · macOS / Windows',
-    heroTitle: 'PortWeaver · 多端口代理',
-    heroSubtitle: '从多个订阅中选择节点，为每个节点分配独立的 <strong>HTTP / SOCKS5</strong> 端口。',
-    downloadWindows: '下载 PortWeaver',
-    openSource: 'GitHub 开源',
-    featuresTitle: '核心特性',
-    featuresDesc: '选好节点，复制端口，即可连接。',
-    featurePortsTitle: '多端口映射',
-    featurePortsText: '每个节点独占一个本地端口，同一端口同时支持 socks5 和 http，互不干扰。',
-    featureImportTitle: '跨订阅组合',
-    featureImportText: '导入 Clash / v2ray 订阅，混合选择不同订阅中的节点。',
-    featureReuseTitle: '内置 mihomo / Xray',
-    featureReuseText: '双内核随应用分发，自动校验并释放，无需安装其他客户端或指定内核路径。',
-    screenshotTitle: '界面预览',
-    screenshotDesc: '全新明暗主题界面，macOS 原生 WebKit 窗口，支持搜索、筛选与批量管理',
-    screenshotAlt: 'PortWeaver 应用界面',
-    downloadTitle: '立即下载',
-    downloadDesc: 'Mac 选择 DMG，Windows 选择 ZIP。',
-    downloadExe: '选择 macOS / Windows 安装包',
-    stepInstall: 'Mac 拖入「应用程序」；Windows 解压运行。',
-    stepSelect: '添加订阅，在节点列表启用需要的线路。',
-    stepStart: '启动服务，将节点的本地地址填入应用代理设置。',
-    downloadNote: '支持 macOS 13+ Apple Silicon 与 Windows 10/11 x64，发行包已内置双内核。',
-  },
-  en: {
-    pageTitle: 'PortWeaver · Multi-node Port Proxy · Website',
-    metaDescription: 'Map multiple proxy nodes to separate local ports. Each port supports socks5/http, ideal for multi-profile antidetect browser workflows. Includes mihomo / Xray cores for macOS Apple Silicon and Windows.',
-    feedback: 'Feedback',
-    navFeatures: 'Features',
-    navScreenshot: 'Screenshot',
-    navDownload: 'Download',
-    heroTag: 'Bundled cores · macOS / Windows',
-    heroTitle: 'PortWeaver · Multi-port Proxy',
-    heroSubtitle: 'Choose nodes from multiple subscriptions, each with a separate local <strong>HTTP / SOCKS5</strong> port.',
-    downloadWindows: 'Download PortWeaver',
-    openSource: 'Open source on GitHub',
-    featuresTitle: 'Core Features',
-    featuresDesc: 'Choose your nodes, copy their ports, and connect.',
-    featurePortsTitle: 'Multiple local ports',
-    featurePortsText: 'Each node gets its own local port. The same port supports both socks5 and http without interference.',
-    featureImportTitle: 'Combine subscriptions',
-    featureImportText: 'Import Clash / v2ray subscriptions and combine selected nodes from different sources.',
-    featureReuseTitle: 'Bundled mihomo / Xray',
-    featureReuseText: 'Both cores ship with the app, are verified and extracted automatically, and require no external client or path selection.',
-    screenshotTitle: 'Interface Preview',
-    screenshotDesc: 'Light/dark themes, search and batch actions, with a native WebKit window on macOS.',
-    screenshotAlt: 'PortWeaver application interface',
-    downloadTitle: 'Download',
-    downloadDesc: 'Choose the DMG for Mac or the ZIP for Windows.',
-    downloadExe: 'Choose a macOS / Windows release',
-    stepInstall: 'Mac: drag into Applications. Windows: extract and run.',
-    stepSelect: 'Add subscriptions and enable the nodes you want.',
-    stepStart: 'Start the service and use each local address in your app’s proxy settings.',
-    downloadNote: 'macOS 13+ Apple Silicon and Windows 10/11 x64. Both cores are included.',
-  }
-};
-
-function getLanguage() {
-  const saved = localStorage.getItem('mpp-site-language');
-  if (saved === 'zh-CN' || saved === 'en') return saved;
-  return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
-}
-
-function applyLanguage(language) {
-  const lang = language === 'en' ? 'en' : 'zh-CN';
-  const dict = translations[lang];
-  document.documentElement.lang = lang;
-  document.title = dict.pageTitle;
-  document.querySelector('meta[name="description"]').setAttribute('content', dict.metaDescription);
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (dict[key]) el.textContent = dict[key];
-  });
-  document.querySelectorAll('[data-i18n-html]').forEach(el => {
-    const key = el.getAttribute('data-i18n-html');
-    if (dict[key]) el.innerHTML = dict[key];
-  });
-  document.querySelectorAll('[data-i18n-attr]').forEach(el => {
-    el.getAttribute('data-i18n-attr').split(',').forEach(pair => {
-      const [attr, key] = pair.split(':');
-      if (attr && key && dict[key]) el.setAttribute(attr, dict[key]);
-    });
-  });
-  document.querySelectorAll('.language-option[data-lang]').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
-  });
-  document.getElementById('languageCurrent').textContent = lang === 'en' ? 'EN' : '中文';
-  localStorage.setItem('mpp-site-language', lang);
-}
-
-const languageMenu = document.getElementById('languageMenu');
-const languageTrigger = document.getElementById('languageTrigger');
-
-function setLanguageMenuOpen(open) {
-  languageMenu.classList.toggle('open', open);
-  languageTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-}
-
-languageTrigger.addEventListener('click', event => {
-  event.stopPropagation();
-  setLanguageMenuOpen(!languageMenu.classList.contains('open'));
-});
-
-document.querySelectorAll('.language-option[data-lang]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    applyLanguage(btn.getAttribute('data-lang'));
-    setLanguageMenuOpen(false);
-  });
-});
-
-document.addEventListener('click', event => {
-  if (!languageMenu.contains(event.target)) setLanguageMenuOpen(false);
-});
-
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') setLanguageMenuOpen(false);
-});
-
-applyLanguage(getLanguage());
-</script>
+</div></section>
+<section id="screenshot" style="background:var(--bg2)"><div class="wrap shot">
+  <h2 class="section-title">节点与端口，一目了然</h2>
+  <p class="section-desc">支持搜索、筛选、批量选择与明暗主题。</p>
+  <img loading="lazy" src="/PortWeaver/assets/screenshot.png" width="3040" height="2100" alt="PortWeaver 跨订阅节点列表：为不同订阅中的节点分配独立本地代理端口">
+  <details class="demo"><summary>观看 24 秒操作示意</summary><video controls preload="none" width="1280" height="720" poster="/PortWeaver/assets/social-preview.png" aria-label="PortWeaver 订阅导入、跨订阅选用节点与独立端口操作示意"><source src="/PortWeaver/assets/walkthrough.webm" type="video/webm"><a href="/PortWeaver/assets/walkthrough.webm">下载操作示意</a></video><p>使用示例数据的分步界面示意，不代表远程节点连通性。<a class="text-link" href="/PortWeaver/guides/clash-multiple-nodes/">阅读文字步骤</a></p></details>
+</div></section>
+<section id="download"><div class="wrap"><div class="download-box">
+  <h2 class="section-title">三步开始使用</h2><p class="section-desc">macOS 13+ Apple Silicon · Windows 10/11 x64</p>
+  <a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases">选择 macOS / Windows 安装包</a>
+  <ol class="steps"><li>Mac 拖入「应用程序」；Windows 解压运行。</li><li>添加订阅，在节点列表启用需要的线路。</li><li>启动服务，将节点的本地地址填入应用代理设置。</li></ol>
+  <p class="note">Mac 版本尚未经过 Apple 公证。<a class="text-link" href="https://github.com/JumeiSama/PortWeaver/blob/main/docs/download-safety.md">下载与校验说明</a></p>
+</div></div></section>
+<section id="guides"><div class="wrap"><h2 class="section-title">按场景查看教程</h2><p class="section-desc">从安装到组合节点，了解每一步该怎么做。</p><div class="guide-links">
+  <a class="guide-link" href="/PortWeaver/guides/macos-multi-port-proxy/"><strong>Mac 多端口代理入门</strong><span>Apple Silicon 安装、启用节点与分配端口。</span></a>
+  <a class="guide-link" href="/PortWeaver/guides/clash-multiple-nodes/"><strong>Clash / v2ray 多节点同时使用</strong><span>从不同订阅组合节点，让各个应用使用不同线路。</span></a>
+  <a class="guide-link" href="/PortWeaver/guides/multiportproxy/"><strong>从 MultiPortProxy 了解 PortWeaver</strong><span>项目关系、迁移方式和适用范围。</span></a>
+</div></div></section>
+</main>
+<footer><div class="wrap">
+  <p>PortWeaver · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/THIRD_PARTY_NOTICES.md">第三方说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">问题反馈</a></p>
+  <p>由 JumeiSama 维护，基于 <a href="https://github.com/shao-ye/MultiPortProxy">MultiPortProxy</a> 开发并保留原作者版权。</p>
+</div></footer>
 </body>
 </html>

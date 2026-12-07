@@ -1,8 +1,8 @@
-# PortWeaver
+# PortWeaver · Multi-port proxy for macOS and Windows
 
-[简体中文](../README.md) · [Downloads](https://github.com/JumeiSama/PortWeaver/releases) · [Issues](https://github.com/JumeiSama/PortWeaver/issues)
+[Website](https://jumeisama.github.io/PortWeaver/en/) · [简体中文](../README.md) · [Downloads](https://github.com/JumeiSama/PortWeaver/releases) · [Issues](https://github.com/JumeiSama/PortWeaver/issues)
 
-Pick nodes from different subscriptions and run them together on separate local HTTP / SOCKS5 ports. **mihomo and Xray are bundled**; no external client or engine path is needed.
+An independently maintained desktop multi-port proxy based on **[MultiPortProxy](https://github.com/shao-ye/MultiPortProxy)**, for **macOS Apple Silicon and Windows**. Pick nodes from different Clash / v2ray subscriptions and run them together on separate local HTTP / SOCKS5 ports. **mihomo and Xray are bundled**; no external client or engine path is needed.
 
 ![PortWeaver interface](screenshot-mixed-subscriptions.png)
 
@@ -35,6 +35,8 @@ New subscription nodes start disabled. Apply changes after modifying the selecti
 Subscriptions import individual nodes, not Clash rules or groups. Provider-only files require the actual subscription URL. Unsupported entries are skipped with a reason. Updates are manual.
 
 ## Documentation and license
+
+[Practical guides](https://jumeisama.github.io/PortWeaver/guides/) · [24-second illustrated walkthrough](https://jumeisama.github.io/PortWeaver/en/#screenshot) (Chinese, example data).
 
 [Usage guide](usage.md) · [Build instructions](build.md) · [Verification](verification.md) (Chinese)
 

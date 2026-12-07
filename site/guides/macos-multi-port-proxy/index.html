@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mac 多端口代理：安装 PortWeaver 并为节点分配独立端口 | PortWeaver</title>
+<meta name="description" content="在 macOS 13+ Apple Silicon 上安装 PortWeaver，导入 Clash / v2ray 订阅、启用节点并分配独立 HTTP / SOCKS5 端口，供不同应用同时使用。">
+<link rel="canonical" href="https://jumeisama.github.io/PortWeaver/guides/macos-multi-port-proxy/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PortWeaver">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="Mac 多端口代理：安装 PortWeaver 并为节点分配独立端口 | PortWeaver">
+<meta property="og:description" content="在 macOS 13+ Apple Silicon 上安装 PortWeaver，导入 Clash / v2ray 订阅、启用节点并分配独立 HTTP / SOCKS5 端口，供不同应用同时使用。">
+<meta property="og:url" content="https://jumeisama.github.io/PortWeaver/guides/macos-multi-port-proxy/">
+<meta property="og:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PortWeaver — Multi-port proxy for macOS and Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mac 多端口代理：安装 PortWeaver 并为节点分配独立端口 | PortWeaver">
+<meta name="twitter:description" content="在 macOS 13+ Apple Silicon 上安装 PortWeaver，导入 Clash / v2ray 订阅、启用节点并分配独立 HTTP / SOCKS5 端口，供不同应用同时使用。">
+<meta name="twitter:image" content="https://jumeisama.github.io/PortWeaver/assets/social-preview.png">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" type="image/png" href="/PortWeaver/assets/icon.png">
+<link rel="stylesheet" href="/PortWeaver/assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Mac 多端口代理：安装 PortWeaver 并为节点分配独立端口 | PortWeaver", "description": "在 macOS 13+ Apple Silicon 上安装 PortWeaver，导入 Clash / v2ray 订阅、启用节点并分配独立 HTTP / SOCKS5 端口，供不同应用同时使用。", "url": "https://jumeisama.github.io/PortWeaver/guides/macos-multi-port-proxy/", "inLanguage": "zh-CN", "isPartOf": {"@type": "WebSite", "name": "PortWeaver", "url": "https://jumeisama.github.io/PortWeaver/"}, "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PortWeaver", "item": "https://jumeisama.github.io/PortWeaver/"}, {"@type": "ListItem", "position": 2, "name": "使用教程", "item": "https://jumeisama.github.io/PortWeaver/guides/"}, {"@type": "ListItem", "position": 3, "name": "Mac 多端口代理：安装 PortWeaver 并为节点分配独立端口 | PortWeaver", "item": "https://jumeisama.github.io/PortWeaver/guides/macos-multi-port-proxy/"}]}}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<nav aria-label="主导航"><div class="wrap">
+  <a class="logo" href="/PortWeaver/"><img src="/PortWeaver/assets/icon.png" width="26" height="26" alt="" class="logo-icon">PortWeaver</a>
+  <span class="spacer"></span>
+  <a class="navlink" href="/PortWeaver/guides/">使用教程</a>
+  <a class="navlink" href="/PortWeaver/#download">下载</a>
+  <a class="language-link" href="/PortWeaver/en/" lang="en" hreflang="en">English</a>
+  <a class="btn" href="https://github.com/JumeiSama/PortWeaver">GitHub</a>
+</div></nav>
+<main id="main">
+<article class="article">
+<div class="breadcrumbs"><a href="/PortWeaver/">首页</a> / <a href="/PortWeaver/guides/">使用教程</a></div>
+<h1>Mac 多端口代理：安装 PortWeaver 并为节点分配独立端口</h1><p class="lead">如果你希望 Mac 上的两个应用分别走不同节点，可以用 PortWeaver 为它们提供不同的本地代理端口。</p><p class="updated">适用于 PortWeaver v1.2.0 · 更新于 2026 年 12 月 7 日</p>
+
+<h2>1. 下载适合 Apple Silicon 的安装包</h2>
+<p>当前 macOS 安装包适用于 macOS 13 及以上、搭载 Apple Silicon（M 系列）的 Mac。打开「关于本机」确认芯片与系统版本后，在 <a href="https://github.com/JumeiSama/PortWeaver/releases">Releases</a> 选择名称包含 <code>darwin-arm64.dmg</code> 的文件；也可使用 ZIP 版本。当前没有提供 Intel Mac 的成品安装包。</p>
+<p>打开 DMG，将 PortWeaver 拖到「应用程序」。应用已经包含 mihomo 与 Xray，无需再下载内核或填写路径。此版本尚未经过 Apple 公证，首次打开可能需要到「系统设置 → 隐私与安全性」允许运行；可先按 <a href="https://github.com/JumeiSama/PortWeaver/blob/main/docs/download-safety.md">下载说明</a> 校验文件。</p>
+<h2>2. 添加订阅并选择节点</h2>
+<p>进入「订阅管理」，填写订阅名称和链接，再点击「导入订阅」。支持 Clash YAML / JSON，以及 v2ray 明文分享链接或整体 Base64 订阅。如果只有单条分享链接，可通过「导入节点」添加。</p>
+<p>新订阅导入的节点默认未启用。点击「选择节点」，打开需要的节点开关；要混合多个来源，请参考 <a href="/PortWeaver/guides/clash-multiple-nodes/">跨订阅组合教程</a>。</p>
+<h2>3. 启动服务并复制对应地址</h2>
+<p>点击「启动服务」，应用会为尚未分配端口的已启用节点分配独立端口。也可先用「分配端口」或手动填写。以下是示例，实际地址以你的节点列表为准：</p>
+<div class="table-wrap"><table><thead><tr><th>应用</th><th>所选节点</th><th>代理主机</th><th>端口示例</th></tr></thead><tbody><tr><td>浏览器环境 A</td><td>订阅 A 的节点</td><td>127.0.0.1</td><td>20001</td></tr><tr><td>浏览器环境 B</td><td>订阅 B 的节点</td><td>127.0.0.1</td><td>20002</td></tr></tbody></table></div>
+<p>在应用的代理设置中选择 HTTP 或 SOCKS5，主机填写 <code>127.0.0.1</code>，端口填写对应数字。同一节点的本地端口支持两种协议。只有配置了该代理地址的连接才会使用它；PortWeaver 不会代替你配置各个应用。</p>
+<h2>常见问题</h2>
+<h3>为什么导入后还无法连接？</h3><p>先确认节点已启用、服务正在运行，且应用填写了正确端口。然后检查节点是否可用及「运行日志」。本地端口分配成功，不等于远程节点一定连通。</p>
+<h3>运行期间更换节点怎么办？</h3><p>修改启用状态后点击「立即应用」。停用节点保留已经分配的端口；手动刷新订阅时，匹配到的原有节点会保留端口与启用状态。</p>
+<h3>升级会丢配置吗？</h3><p>Mac 配置保存在 <code>~/Library/Application Support/PortWeaver/</code>，移动或替换应用通常不影响这个目录。升级前可备份其中的 <code>state.json</code>。</p>
+<p><a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases">下载 macOS 安装包</a></p>
+<aside class="related"><h2>继续阅读</h2><p><a href="/PortWeaver/guides/">全部使用教程</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/docs/usage.md">完整使用说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">反馈问题</a></p></aside>
+</article>
+</main>
+<footer><div class="wrap">
+  <p>PortWeaver · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/THIRD_PARTY_NOTICES.md">第三方说明</a> · <a href="https://github.com/JumeiSama/PortWeaver/issues">问题反馈</a></p>
+  <p>由 JumeiSama 维护，基于 <a href="https://github.com/shao-ye/MultiPortProxy">MultiPortProxy</a> 开发并保留原作者版权。</p>
+</div></footer>
+</body>
+</html>

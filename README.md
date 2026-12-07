@@ -1,8 +1,8 @@
 # PortWeaver · 多端口代理
 
-从不同订阅中选择节点，同时分配独立的 HTTP / SOCKS5 端口。内置 **mihomo + Xray**，无需安装其他客户端或指定内核。
+基于 **[MultiPortProxy](https://github.com/shao-ye/MultiPortProxy)** 独立维护的多端口代理（multi-port proxy）桌面工具，支持 **macOS Apple Silicon 与 Windows**。导入 Clash / v2ray 订阅，跨订阅选择节点并分别提供 HTTP / SOCKS5 端口；内置 **mihomo + Xray**，无需指定内核。
 
-**[下载安装包](https://github.com/JumeiSama/PortWeaver/releases) · [使用指南](docs/usage.md) · [问题反馈](https://github.com/JumeiSama/PortWeaver/issues) · [English](docs/README.en.md)**
+**[项目主页](https://jumeisama.github.io/PortWeaver/) · [下载安装包](https://github.com/JumeiSama/PortWeaver/releases) · [使用指南](docs/usage.md) · [问题反馈](https://github.com/JumeiSama/PortWeaver/issues) · [English](docs/README.en.md)**
 
 ![PortWeaver 界面](docs/screenshot-mixed-subscriptions.png)
 
@@ -34,6 +34,8 @@ Mac 版本尚未经过 Apple 公证，首次打开可能需要在「系统设置
 
 ## 更多说明
 
+- 场景教程：[Mac 多端口代理](https://jumeisama.github.io/PortWeaver/guides/macos-multi-port-proxy/) · [Clash / v2ray 多节点同时使用](https://jumeisama.github.io/PortWeaver/guides/clash-multiple-nodes/) · [MultiPortProxy 迁移](https://jumeisama.github.io/PortWeaver/guides/multiportproxy/)。
+- [24 秒操作示意](https://jumeisama.github.io/PortWeaver/#screenshot)（示例数据）。
 - [使用指南](docs/usage.md)：订阅格式、数据保存与常见问题。
 - [从源码构建](docs/build.md) · [验证与发行](docs/verification.md)。
 
