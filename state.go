@@ -5,16 +5,20 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 )
 
 // Node 表示一个代理节点：保存原始分享链接、解析后的 mihomo 代理配置、以及分配的本地端口
 type Node struct {
-	ID       string `json:"id"`       // 节点唯一标识（导入时生成）
-	Name     string `json:"name"`     // 节点显示名称（来自分享链接的备注）
-	Link     string `json:"link"`     // 原始分享链接（vless:// 等），持久化时只保存这个
-	Port     int    `json:"port"`     // 分配的本地监听端口，0 表示未分配
-	Protocol string `json:"protocol"` // 协议类型：vless/vmess/trojan/ss/hysteria2/vless-xhttp
+	ID             string         `json:"id"`                       // 节点唯一标识（导入时生成）
+	Name           string         `json:"name"`                     // 节点显示名称（来自分享链接的备注）
+	Link           string         `json:"link"`                     // 原始分享链接（vless:// 等）；Clash 节点改用 Config 保存
+	Port           int            `json:"port"`                     // 分配的本地监听端口，0 表示未分配
+	Protocol       string         `json:"protocol"`                 // 协议类型：vless/vmess/trojan/ss/hysteria2/vless-xhttp
+	SubscriptionID string         `json:"subscriptionId,omitempty"` // 空值表示手动导入；订阅之间不相互去重。
+	Disabled       bool           `json:"disabled"`                 // 用反向字段兼容旧配置：未保存此字段的旧节点仍默认启用。
+	Config         map[string]any `json:"-"`                        // Clash 原生配置原样保存，避免转成分享链接时丢失传输及 TLS 参数。
 
 	// 以下字段运行时计算，不持久化
 	Server   string         `json:"server"`   // 远程服务器地址（用于界面展示）
@@ -28,18 +32,20 @@ type Node struct {
 
 // Settings 保存应用级配置
 type Settings struct {
-	CorePath string `json:"corePath"` // mihomo.exe 内核路径
-	XrayPath string `json:"xrayPath"` // xray.exe 内核路径（xhttp 节点需要）
-	AllowLan bool   `json:"allowLan"` // 是否允许局域网连接（监听 0.0.0.0）
-	BasePort int    `json:"basePort"` // 自动分配端口的起始值
+	CorePath string `json:"corePath,omitempty"` // 仅兼容旧配置；运行始终使用内置 mihomo。
+	XrayPath string `json:"xrayPath,omitempty"` // 仅兼容旧配置；运行始终使用内置 Xray。
+	AllowLan bool   `json:"allowLan"`           // 是否允许局域网连接（监听 0.0.0.0）
+	BasePort int    `json:"basePort"`           // 自动分配端口的起始值
 }
 
 // AppState 是应用的全局状态，所有读写都需要持有锁
 type AppState struct {
-	mu        sync.Mutex
-	Settings  Settings `json:"settings"`
-	Nodes     []*Node  `json:"nodes"`
-	AutoStart bool     `json:"autoStart"` // 上次退出时服务是否在运行，应用启动时据此自动恢复服务
+	mu             sync.Mutex
+	subscriptionMu sync.Mutex      // 串行订阅更新／删除，下载时不阻塞其他状态操作。
+	Settings       Settings        `json:"settings"`
+	Nodes          []*Node         `json:"nodes"`
+	Subscriptions  []*Subscription `json:"subscriptions"`
+	AutoStart      bool            `json:"autoStart"` // 上次退出时服务是否在运行，应用启动时据此自动恢复服务
 	// CloseAction 决定点击界面窗口关闭按钮(X)时的行为：
 	// "ask"=每次询问（默认）, "exit"=直接完全退出, "tray"=最小化到托盘。空串按 "ask" 处理。
 	CloseAction string `json:"closeAction"`
@@ -52,17 +58,23 @@ type AppState struct {
 
 // persistedState 是写入磁盘的精简结构（节点只保留必要字段）
 type persistedState struct {
-	Settings      Settings `json:"settings"`
-	AutoStart     bool     `json:"autoStart"`
-	CloseAction   string   `json:"closeAction"`
-	Language      string   `json:"language"`
-	BrowserChoice string   `json:"browserChoice"`
-	Nodes         []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-		Link string `json:"link"`
-		Port int    `json:"port"`
-	} `json:"nodes"`
+	Settings      Settings        `json:"settings"`
+	AutoStart     bool            `json:"autoStart"`
+	CloseAction   string          `json:"closeAction"`
+	Language      string          `json:"language"`
+	BrowserChoice string          `json:"browserChoice"`
+	Subscriptions []*Subscription `json:"subscriptions,omitempty"`
+	Nodes         []persistedNode `json:"nodes"`
+}
+
+type persistedNode struct {
+	ID             string         `json:"id"`
+	Name           string         `json:"name"`
+	Link           string         `json:"link,omitempty"`
+	Port           int            `json:"port"`
+	SubscriptionID string         `json:"subscriptionId,omitempty"`
+	Disabled       bool           `json:"disabled,omitempty"`
+	Config         map[string]any `json:"config,omitempty"`
 }
 
 // GetCloseAction 返回关闭按钮行为；未设置时默认 "ask"（每次询问）
@@ -138,60 +150,36 @@ func exeDir() string {
 	return filepath.Dir(exe)
 }
 
-// findCore 在常见的 v2rayN 安装位置探测指定内核。
-// kernel 取 "mihomo" 或 "xray"，对应 v2rayN 目录下的 bin\<kernel>\<kernel>.exe。
-// 优先使用应用同目录下的内核，找不到时返回空串，由用户在设置中手动指定。
-func findCore(kernel string) string {
-	exeName := kernel + ".exe"
-	candidates := []string{filepath.Join(exeDir(), exeName)}
-	// 优先：通过运行中的 v2rayN 进程定位安装目录（不管装在哪都能找到）
-	if dir := findV2rayNDir(); dir != "" {
-		candidates = append(candidates, filepath.Join(dir, "bin", kernel, exeName))
-	}
-	// 兜底：常见的 v2rayN 安装根目录
-	roots := []string{
-		`C:\Program Files\v2rayN`,
-		`C:\Program Files (x86)\v2rayN`,
-		`D:\Program Files\v2rayN`,
-		filepath.Join(os.Getenv("LOCALAPPDATA"), "v2rayN"),
-		filepath.Join(os.Getenv("USERPROFILE"), "v2rayN"),
-	}
-	for _, r := range roots {
-		if r == "" {
-			continue
-		}
-		candidates = append(candidates, filepath.Join(r, "bin", kernel, exeName))
-	}
-	for _, c := range candidates {
-		if fi, err := os.Stat(c); err == nil && !fi.IsDir() {
-			return c
-		}
-	}
-	return ""
-}
-
-// detectCorePath 自动寻找 mihomo 内核路径
-func detectCorePath() string {
-	return findCore("mihomo")
-}
-
-// detectXrayPath 自动寻找 xray 内核路径（xhttp 节点需要）
-func detectXrayPath() string {
-	return findCore("xray")
-}
-
 // LoadState 从磁盘加载状态文件；文件不存在时返回带默认值的新状态
 func LoadState() *AppState {
+	legacyFile := ""
+	if runtime.GOOS == "darwin" && os.Getenv("MPP_DATA_DIR") == "" {
+		if dir, err := os.UserConfigDir(); err == nil {
+			legacyFile = filepath.Join(dir, "MultiPortProxy", "state.json")
+		}
+	}
+	return loadStateAt(filepath.Join(appDataDir(), "state.json"), legacyFile)
+}
+
+// 把文件路径作为参数传入，使迁移可以用临时文件验证，不接触用户真实配置。
+func loadStateAt(file, legacyFile string) *AppState {
 	st := &AppState{
 		Settings: Settings{
-			CorePath: detectCorePath(),
-			XrayPath: detectXrayPath(),
+			CorePath: "",
+			XrayPath: "",
 			AllowLan: false,
 			BasePort: 20001,
 		},
-		file: filepath.Join(exeDir(), "state.json"),
+		file: file,
 	}
 	data, err := os.ReadFile(st.file)
+	legacy := false
+	// 更名后使用独立目录与单实例锁，避免误激活上游应用。
+	// 仅当新版配置不存在时读取旧版数据；不修改旧文件，也不在自定义测试目录迁移。
+	if os.IsNotExist(err) && legacyFile != "" {
+		data, err = os.ReadFile(legacyFile)
+		legacy = err == nil
+	}
 	if err != nil {
 		return st
 	}
@@ -206,25 +194,28 @@ func LoadState() *AppState {
 	st.CloseAction = ps.CloseAction
 	st.Language = normalizeLanguage(ps.Language)
 	st.BrowserChoice = normalizeBrowserChoice(ps.BrowserChoice)
-	// 如果保存的内核路径已失效，重新自动探测
-	if _, err := os.Stat(st.Settings.CorePath); err != nil {
-		st.Settings.CorePath = detectCorePath()
-	}
-	if _, err := os.Stat(st.Settings.XrayPath); err != nil {
-		st.Settings.XrayPath = detectXrayPath()
-	}
+	st.Subscriptions = ps.Subscriptions
+	// 旧版手工路径保留在文件中以兼容迁移；启动始终使用随应用分发的内核。
 	for _, n := range ps.Nodes {
-		node := &Node{ID: n.ID, Name: n.Name, Link: n.Link, Port: n.Port}
+		node := &Node{ID: n.ID, Name: n.Name, Link: n.Link, Port: n.Port,
+			SubscriptionID: n.SubscriptionID, Disabled: n.Disabled, Config: n.Config}
 		// 重新解析分享链接，恢复协议信息和 mihomo 配置
 		if err := node.reparse(); err != nil {
 			node.ParseErr = err.Error()
 		}
 		st.Nodes = append(st.Nodes, node)
 	}
+	if legacy {
+		// 原版可能仍占用相同代理端口；迁移节点后由用户手动启动，避免首次运行争用端口。
+		st.AutoStart = false
+		if err := st.Save(); err != nil {
+			fmt.Fprintln(os.Stderr, "PortWeaver 配置迁移保存失败:", err)
+		}
+	}
 	return st
 }
 
-// Save 将当前状态持久化到磁盘（调用方需已持有锁或确保无并发）
+// Save 在内部加锁后持久化；已经持有 mu 的调用方应使用 saveLocked，避免重复加锁。
 func (st *AppState) Save() error {
 	st.mu.Lock()
 	defer st.mu.Unlock()
@@ -239,24 +230,27 @@ func (st *AppState) saveLocked() error {
 	ps.CloseAction = st.CloseAction
 	ps.Language = normalizeLanguage(st.Language)
 	ps.BrowserChoice = normalizeBrowserChoice(st.BrowserChoice)
+	ps.Subscriptions = st.Subscriptions
 	for _, n := range st.Nodes {
-		ps.Nodes = append(ps.Nodes, struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
-			Link string `json:"link"`
-			Port int    `json:"port"`
-		}{n.ID, n.Name, n.Link, n.Port})
+		ps.Nodes = append(ps.Nodes, persistedNode{ID: n.ID, Name: n.Name, Link: n.Link, Port: n.Port,
+			SubscriptionID: n.SubscriptionID, Disabled: n.Disabled, Config: n.Config})
 	}
 	data, err := json.MarshalIndent(ps, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(st.file, data, 0o644)
+	return writePrivateFile(st.file, data)
 }
 
 // reparse 根据原始分享链接重新解析节点，刷新协议、服务器和 mihomo 配置字段
 func (n *Node) reparse() error {
-	parsed, err := ParseLink(n.Link)
+	var parsed *Node
+	var err error
+	if n.Config != nil {
+		parsed, err = nodeFromClash(n.Config)
+	} else {
+		parsed, err = ParseLink(n.Link)
+	}
 	if err != nil {
 		return err
 	}
@@ -272,44 +266,62 @@ func (n *Node) reparse() error {
 	return nil
 }
 
-// nextFreePort 从 start 开始寻找一个未被其它节点占用的端口号
-func (st *AppState) nextFreePort(start int) int {
+// AutoAssignPorts 同时预留外部端口与 Xray 桥接端口；先计算完整方案，
+// 空间不足时不留下半分配状态，避免自动分配出的配置反而无法启动。
+func (st *AppState) AutoAssignPorts() (int, error) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
 	used := map[int]bool{}
 	for _, n := range st.Nodes {
 		if n.Port > 0 {
 			used[n.Port] = true
+			if n.Core == "xray" {
+				used[internalPort(n.Port)] = true
+			}
 		}
 	}
-	p := start
-	for used[p] {
-		p++
-	}
-	return p
-}
-
-// AutoAssignPorts 为所有未分配端口的节点按顺序分配端口，返回分配数量
-func (st *AppState) AutoAssignPorts() int {
-	st.mu.Lock()
-	defer st.mu.Unlock()
-	count := 0
+	pending := map[*Node]int{}
 	for _, n := range st.Nodes {
-		if n.Port == 0 && n.ParseErr == "" {
-			n.Port = st.nextFreePort(st.Settings.BasePort)
-			count++
+		if !n.Disabled && n.Port == 0 && n.ParseErr == "" {
+			p := st.Settings.BasePort
+			if p < 1 {
+				return 0, fmt.Errorf("起始端口必须在 1-55535 之间")
+			}
+			for p <= 55535 && (used[p] || (n.Core == "xray" && used[internalPort(p)])) {
+				p++
+			}
+			if p > 55535 {
+				return 0, fmt.Errorf("可用端口不足，请降低起始端口或减少节点")
+			}
+			pending[n] = p
+			used[p] = true
+			if n.Core == "xray" {
+				used[internalPort(p)] = true
+			}
 		}
 	}
-	if count > 0 {
-		_ = st.saveLocked()
+	for node, port := range pending {
+		node.Port = port
 	}
-	return count
+	if len(pending) > 0 {
+		if err := st.saveLocked(); err != nil {
+			for node := range pending {
+				node.Port = 0
+			}
+			return 0, err
+		}
+	}
+	return len(pending), nil
 }
 
 // validatePorts 检查所有节点端口是否合法且互不冲突，返回首个错误。
 // xray 节点会额外占用"对外端口+10000"作为内部桥接端口，也一并检查冲突。
 func (st *AppState) validatePorts() error {
+	st.mu.Lock()
+	defer st.mu.Unlock()
 	seen := map[int]string{}
 	for _, n := range st.Nodes {
-		if n.ParseErr != "" {
+		if n.Disabled || n.ParseErr != "" {
 			continue
 		}
 		if n.Port <= 0 || n.Port > 55535 {
@@ -322,7 +334,7 @@ func (st *AppState) validatePorts() error {
 	}
 	// 检查 xray 节点的内部桥接端口是否与其它对外端口冲突
 	for _, n := range st.Nodes {
-		if n.ParseErr != "" || n.Core != "xray" {
+		if n.Disabled || n.ParseErr != "" || n.Core != "xray" {
 			continue
 		}
 		ip := internalPort(n.Port)

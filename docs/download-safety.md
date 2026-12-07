@@ -1,36 +1,31 @@
-# 下载校验与杀软误报说明
+# 下载校验与构建说明
 
-MultiPortProxy 是一个本机代理端口管理工具，会启动用户本机已有的 `mihomo.exe` / `xray.exe`，并监听 `127.0.0.1` 上的本地代理端口。部分杀毒软件可能因为“代理工具、端口监听、启动子进程、未签名的新文件”等特征产生启发式误报。
+PortWeaver 在本机启动内置的 mihomo / Xray 独立进程，为每个节点提供 HTTP 和 SOCKS5 代理。默认监听 `127.0.0.1`；只有用户开启局域网访问后，代理端口才监听其他网卡。
 
-## 校验发布文件
+## 校验发行归档
 
-每个 GitHub Release 都会上传 `SHA256SUMS.txt`。下载后可以用 PowerShell 校验：
+每个发行 ZIP / DMG 都附带同名 `.zip.sha256` / `.dmg.sha256` 文件。macOS 使用：
 
-```powershell
-Get-FileHash .\MultiPortProxy.exe -Algorithm SHA256
+```bash
+shasum -a 256 PortWeaver-<版本>-darwin-arm64.dmg
 ```
 
-将输出的 SHA256 与 Release 页面中的 `SHA256SUMS.txt` 对比，确认文件没有被第三方篡改。
+Windows PowerShell 使用：
 
-## 如果出现 360 等杀软误报
+```powershell
+Get-FileHash .\PortWeaver-<版本>-windows-amd64.zip -Algorithm SHA256
+```
 
-建议优先向对应安全厂商提交误报申诉，并附上：
+比较结果与校验文件。解压后还有 `SHA256SUMS.txt`，列出归档内文件的校验值。应用首次启动从嵌入内容释放内核，并按固定 SHA-256 校验；不会在运行时下载或替换成外部客户端的内核。
 
-- GitHub Release 下载地址
-- `SHA256SUMS.txt` 中的哈希
-- 杀软提示截图
-- 软件说明：本工具只管理本机代理端口，不捆绑代理内核，不读取浏览器密码、照片等个人文件
+## macOS 首次打开
 
-360 软件误报申诉入口：
+目前本地构建使用临时签名，未进行 Apple Developer ID 签名或公证。系统若阻止打开，在核对来源及校验值后，通过「系统设置 → 隐私与安全性」允许打开。不要关闭整个系统的安全保护。
 
-- https://fuwu.360.cn/shensu
-- https://open.soft.360.cn/report.php
+## 安全软件反馈
 
-## 长期降低误报的正规方式
+端口监听、启动代理子进程和缺少商业代码签名可能触发启发式检测。请先核对文件来源与哈希，再向安全厂商提交发行地址、哈希和提示截图。不要因为提示被称作“误报”就直接关闭防护。
 
-- 使用 Authenticode 代码签名证书签名发布文件
-- 保持 exe 版本信息与 Release tag 一致
-- 发布 SHA256 校验文件
-- 不使用压缩壳、混淆、UPX
-- 避免在程序启动时自动写入开始菜单、注册表、计划任务等持久化位置
+## 发布内容
 
+发行包包含应用、内置双内核、原始许可证、对应版本的源码归档及 SHA-256 校验文件。应用不使用 UPX 或其他压缩壳。Windows 的版本信息和图标由打包脚本生成；macOS 的 `.app` 包含图标、版本信息及系统最低版本声明。

@@ -1,579 +1,407 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- 站点图标：Edge --app 模式下任务栏图标取自页面 favicon，统一为应用 M 图标 -->
-<link rel="icon" type="image/png" href="favicon.png">
-<title>多节点端口代理</title>
-<style>
-  /* ---------- 全局样式：深色主题 ---------- */
-  html { color-scheme: dark; } /* 让原生控件（下拉框列表、滚动条）跟随深色 */
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-    background: #16181d; color: #d8dbe2; font-size: 14px;
-    padding: 16px 20px; min-width: 900px;
-  }
-  h1 { font-size: 18px; font-weight: 600; }
-  .muted { color: #7c8190; font-size: 12px; }
-
-  /* ---------- 顶部栏 ---------- */
-  .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
-  .badge { padding: 3px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
-  .badge.on  { background: #143d2b; color: #4ade80; }
-  .badge.off { background: #3d1a1a; color: #f87171; }
-  .spacer { flex: 1; }
-
-  /* ---------- 按钮 ---------- */
-  button {
-    background: #2a2e38; color: #d8dbe2; border: 1px solid #3a3f4d;
-    border-radius: 6px; padding: 6px 16px; font-size: 13px; cursor: pointer;
-  }
-  button:hover { background: #353a47; }
-  button.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
-  button.primary:hover { background: #2563eb; }
-  button.danger:hover { background: #7f1d1d; border-color: #991b1b; }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-
-  /* ---------- 卡片面板 ---------- */
-  .card {
-    background: #1d2026; border: 1px solid #2b2f3a; border-radius: 10px;
-    padding: 14px 16px; margin-bottom: 14px;
-  }
-  .card h2 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #aab0bd; }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-
-  /* ---------- 表单元素 ---------- */
-  input[type=text], input[type=number], textarea {
-    background: #14161b; color: #d8dbe2; border: 1px solid #3a3f4d;
-    border-radius: 6px; padding: 6px 10px; font-size: 13px;
-  }
-  input:focus, textarea:focus { outline: none; border-color: #2563eb; }
-  textarea { width: 100%; height: 88px; resize: vertical; font-family: Consolas, monospace; font-size: 12px; }
-  label { font-size: 13px; color: #aab0bd; display: flex; align-items: center; gap: 6px; }
-
-  /* ---------- 节点表格 ---------- */
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid #2b2f3a; }
-  th { color: #7c8190; font-size: 12px; font-weight: 600; }
-  tr:hover td { background: #22262e; }
-  td .port-input { width: 80px; }
-  .proto { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-  .proto.vless     { background: #1e3a5f; color: #7dd3fc; }
-  .proto.vless-xhttp { background: #16414b; color: #67e8f9; }
-  .proto.vmess     { background: #3b2d54; color: #c4b5fd; }
-  .proto.trojan    { background: #4a2a2a; color: #fda4af; }
-  .proto.ss        { background: #1f3d33; color: #6ee7b7; }
-  .proto.hysteria2 { background: #44340f; color: #fcd34d; }
-  .addr { font-family: Consolas, monospace; color: #93c5fd; cursor: pointer; }
-  .addr:hover { text-decoration: underline; }
-  .delay-ok   { color: #4ade80; }
-  .delay-bad  { color: #f87171; }
-  .err { color: #f87171; font-size: 12px; }
-
-  /* ---------- 日志面板 ---------- */
-  #logBox {
-    background: #0d0e12; border-radius: 6px; padding: 10px;
-    height: 180px; overflow-y: auto; font-family: Consolas, monospace;
-    font-size: 11px; color: #8b93a3; white-space: pre-wrap; word-break: break-all;
-  }
-
-  /* ---------- 提示条 ---------- */
-  #toast {
-    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-    background: #1d4ed8; color: #fff; padding: 8px 22px; border-radius: 8px;
-    font-size: 13px; display: none; z-index: 99; box-shadow: 0 4px 16px rgba(0,0,0,.4);
-  }
-  #toast.error { background: #b91c1c; }
-</style>
-</head>
-<body>
-
-<div id="toast"></div>
-
-<!-- 顶部栏：标题 + 运行状态 + 启停按钮 -->
-<div class="topbar">
-  <h1>多节点端口代理</h1>
-  <span id="statusBadge" class="badge off">服务未运行</span>
-  <span class="spacer"></span>
-  <button id="btnStart" class="primary" onclick="startService()">启动服务</button>
-  <button id="btnRestart" onclick="startService()" style="display:none">重启(应用修改)</button>
-  <button id="btnStop" onclick="stopService()" style="display:none">停止服务</button>
-</div>
-
-<!-- 导入面板 -->
-<div class="card">
-  <h2>导入节点（从 v2rayN 节点上右键 → 分享 → 复制分享链接到剪贴板，支持多行批量粘贴）</h2>
-  <textarea id="importBox" placeholder="vless://...&#10;vmess://...&#10;trojan://...&#10;ss://...&#10;hysteria2://..."></textarea>
-  <div class="row" style="margin-top:8px">
-    <button class="primary" onclick="importLinks()">导入</button>
-    <span class="muted">支持 VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp（xhttp 节点由 xray 内核承载）</span>
-  </div>
-</div>
-
-<!-- 节点列表 -->
-<div class="card">
-  <div class="row" style="margin-bottom:10px">
-    <h2 style="margin:0">节点列表（<span id="nodeCount">0</span> 个）</h2>
-    <span class="spacer"></span>
-    <button onclick="autoAssign()">自动分配端口</button>
-    <button onclick="testAll()" id="btnTest">测试全部延迟</button>
-    <button class="danger" onclick="deleteSelected()">删除选中</button>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th style="width:30px"><input type="checkbox" id="chkAll" onchange="toggleAll(this)"></th>
-        <th style="width:36px">#</th>
-        <th>名称</th>
-        <th style="width:90px">协议</th>
-        <th>服务器</th>
-        <th style="width:100px">本地端口</th>
-        <th style="width:170px">代理地址(点击复制)</th>
-        <th style="width:80px">延迟</th>
-      </tr>
-    </thead>
-    <tbody id="nodeRows"></tbody>
-  </table>
-  <div id="emptyHint" class="muted" style="padding:18px;text-align:center">暂无节点，请在上方粘贴分享链接导入</div>
-</div>
-
-<!-- 设置面板 -->
-<div class="card">
-  <h2>设置</h2>
-  <div class="row">
-    <label>mihomo 路径 <input type="text" id="setCorePath" style="width:380px"></label>
-    <label>起始端口 <input type="number" id="setBasePort" style="width:90px"></label>
-    <label><input type="checkbox" id="setAllowLan"> 允许局域网连接</label>
-    <button onclick="saveSettings()">保存设置</button>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <label>xray 路径 <input type="text" id="setXrayPath" style="width:380px"></label>
-    <button class="primary" onclick="detectCores()">🔍 自动探测内核</button>
-    <span class="muted">仅 xhttp 节点需要</span>
-  </div>
-  <div class="muted" style="margin-top:6px">点"自动探测内核"会通过运行中的 v2rayN 进程自动定位 mihomo.exe / xray.exe（请先开着 v2rayN）；也可手动粘贴路径。勾选"允许局域网"后其它电脑可通过本机 IP 使用这些代理端口</div>
-</div>
-
-<!-- 日志面板 -->
-<div class="card">
-  <h2>内核日志</h2>
-  <div id="logBox"></div>
-</div>
-
-<script>
-/* ================= 工具函数 ================= */
-
-// 显示顶部提示条，isError 为 true 时显示红色
-function toast(msg, isError) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className = isError ? 'error' : '';
-  t.style.display = 'block';
-  clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.style.display = 'none', 3000);
-}
-
-// 封装 POST 请求，自动处理错误提示
-async function post(url, body) {
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body || {}),
-  });
-  const data = await resp.json();
-  if (!resp.ok) throw new Error(data.error || t('requestFailed'));
-  return data;
-}
-
-// HTML 转义，防止节点名称中的特殊字符破坏页面
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-/* ================= 状态刷新 ================= */
-
-let state = { nodes: [], running: false, settings: {}, language: 'zh-CN' };
-let settingsLoaded = false; // 设置输入框只在首次加载时填充，避免覆盖用户正在输入的内容
-
-const I18N = {
-  'zh-CN': {
-    title: '多节点端口代理',
-    running: '服务运行中',
-    stopped: '服务未运行',
-    start: '启动服务',
-    restart: '重启(应用修改)',
-    stop: '停止服务',
-    importTitle: '导入节点（从 v2rayN 节点上右键 → 分享 → 复制分享链接到剪贴板，支持多行批量粘贴）',
-    import: '导入',
-    protocolHint: '支持 VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp（xhttp 节点由 xray 内核承载）',
-    nodeList: '节点列表',
-    autoAssign: '自动分配端口',
-    testAll: '测试全部延迟',
-    deleteSelected: '删除选中',
-    name: '名称',
-    protocol: '协议',
-    server: '服务器',
-    localPort: '本地端口',
-    proxyAddr: '代理地址(点击复制)',
-    delay: '延迟',
-    empty: '暂无节点，请在上方粘贴分享链接导入',
-    settings: '设置',
-    mihomoPath: 'mihomo 路径',
-    xrayPath: 'xray 路径',
-    basePort: '起始端口',
-    allowLan: '允许局域网连接',
-    saveSettings: '保存设置',
-    detectCores: '🔍 自动探测内核',
-    xhttpOnly: '仅 xhttp 节点需要',
-    settingsHint: '点“自动探测内核”会通过运行中的 v2rayN 进程自动定位 mihomo.exe / xray.exe（请先开着 v2rayN）；也可手动粘贴路径。勾选“允许局域网”后其它电脑可通过本机 IP 使用这些代理端口',
-    logs: '内核日志',
-    failed: '失败',
-    parseFailed: '解析失败',
-    auto: '自动',
-    unassigned: '未分配',
-    testing: '测试中...',
-    copiedSuffix: '（socks5 和 http 均可用）',
-    copyFailed: '复制失败',
-    pasteFirst: '请先粘贴分享链接',
-    importOk: '导入成功',
-    skipped: '跳过重复',
-    changedRestart: '端口已修改，点击“重启”按钮生效',
-    assigned: '已为',
-    assignedSuffix: '个节点分配端口',
-    assignedRestart: '端口已分配，点击“重启”按钮生效',
-    serviceStarted: '服务已启动',
-    serviceStopped: '服务已停止',
-    testDone: '测试完成',
-    chooseDelete: '请先勾选要删除的节点',
-    confirmDeletePrefix: '确定删除选中的',
-    confirmDeleteSuffix: '个节点？',
-    deletedPrefix: '已删除',
-    deletedSuffix: '个节点',
-    deletedRestart: '节点已删除，点击“重启”按钮生效',
-    settingsSaved: '设置已保存',
-    restartAfterSave: '，重启服务后生效',
-    detected: '已探测到内核路径，确认无误后点“保存设置”',
-    notDetected: '未找到内核，请确认 v2rayN 正在运行，或手动粘贴路径',
-    requestFailed: '请求失败',
-  },
-  en: {
-    title: 'MultiPortProxy',
-    running: 'Service running',
-    stopped: 'Service stopped',
-    start: 'Start service',
-    restart: 'Restart',
-    stop: 'Stop service',
-    importTitle: 'Import nodes (copy share links from v2rayN, one per line is supported)',
-    import: 'Import',
-    protocolHint: 'Supports VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp (xhttp nodes use the xray core)',
-    nodeList: 'Nodes',
-    autoAssign: 'Assign ports',
-    testAll: 'Test latency',
-    deleteSelected: 'Delete selected',
-    name: 'Name',
-    protocol: 'Protocol',
-    server: 'Server',
-    localPort: 'Local port',
-    proxyAddr: 'Proxy address (click to copy)',
-    delay: 'Latency',
-    empty: 'No nodes yet. Paste share links above to import.',
-    settings: 'Settings',
-    mihomoPath: 'mihomo path',
-    xrayPath: 'xray path',
-    basePort: 'Base port',
-    allowLan: 'Allow LAN connections',
-    saveSettings: 'Save settings',
-    detectCores: '🔍 Auto-detect cores',
-    xhttpOnly: 'Only needed for xhttp nodes',
-    settingsHint: 'Auto-detect locates mihomo.exe / xray.exe from a running v2rayN process. You can also paste paths manually. When LAN is enabled, other computers can use these proxy ports through this machine IP.',
-    logs: 'Core logs',
-    failed: 'Failed',
-    parseFailed: 'Parse failed',
-    auto: 'Auto',
-    unassigned: 'Unassigned',
-    testing: 'Testing...',
-    copiedSuffix: '(socks5 and http are both available)',
-    copyFailed: 'Copy failed',
-    pasteFirst: 'Paste share links first',
-    importOk: 'Imported',
-    skipped: 'skipped duplicates',
-    changedRestart: 'Port changed. Click Restart to apply.',
-    assigned: 'Assigned ports for',
-    assignedSuffix: 'nodes',
-    assignedRestart: 'Ports assigned. Click Restart to apply.',
-    serviceStarted: 'Service started',
-    serviceStopped: 'Service stopped',
-    testDone: 'Test completed',
-    chooseDelete: 'Select nodes to delete first',
-    confirmDeletePrefix: 'Delete',
-    confirmDeleteSuffix: 'selected nodes?',
-    deletedPrefix: 'Deleted',
-    deletedSuffix: 'nodes',
-    deletedRestart: 'Nodes deleted. Click Restart to apply.',
-    settingsSaved: 'Settings saved',
-    restartAfterSave: '. Restart service to apply.',
-    detected: 'Core paths detected. Check them, then click Save settings.',
-    notDetected: 'No cores found. Make sure v2rayN is running or paste paths manually.',
-    requestFailed: 'Request failed',
-  },
-};
-
-function lang() {
-  return state.language === 'en' ? 'en' : 'zh-CN';
-}
-
-function t(key) {
-  return (I18N[lang()] && I18N[lang()][key]) || I18N['zh-CN'][key] || key;
-}
-
-function setLabelText(label, text) {
-  if (label && label.childNodes.length) label.childNodes[0].nodeValue = text + ' ';
-}
-
-function applyI18n() {
-  document.documentElement.lang = lang() === 'en' ? 'en' : 'zh-CN';
-  document.title = t('title');
-  document.querySelector('.topbar h1').textContent = t('title');
-  document.getElementById('btnStart').textContent = t('start');
-  document.getElementById('btnRestart').textContent = t('restart');
-  document.getElementById('btnStop').textContent = t('stop');
-  const cards = document.querySelectorAll('.card');
-  cards[0].querySelector('h2').textContent = t('importTitle');
-  cards[0].querySelector('button').textContent = t('import');
-  cards[0].querySelector('.muted').textContent = t('protocolHint');
-  cards[1].querySelector('h2').innerHTML = `${t('nodeList')} (<span id="nodeCount">${(state.nodes || []).length}</span>)`;
-  const actionButtons = cards[1].querySelectorAll('.row button');
-  actionButtons[0].textContent = t('autoAssign');
-  actionButtons[1].textContent = t('testAll');
-  actionButtons[2].textContent = t('deleteSelected');
-  const th = document.querySelectorAll('thead th');
-  th[2].textContent = t('name');
-  th[3].textContent = t('protocol');
-  th[4].textContent = t('server');
-  th[5].textContent = t('localPort');
-  th[6].textContent = t('proxyAddr');
-  th[7].textContent = t('delay');
-  document.getElementById('emptyHint').textContent = t('empty');
-  cards[2].querySelector('h2').textContent = t('settings');
-  const labels = cards[2].querySelectorAll('label');
-  setLabelText(labels[0], t('mihomoPath'));
-  setLabelText(labels[1], t('basePort'));
-  labels[2].lastChild.nodeValue = ' ' + t('allowLan');
-  setLabelText(labels[3], t('xrayPath'));
-  cards[2].querySelector('button:not(.primary)').textContent = t('saveSettings');
-  cards[2].querySelector('button.primary').textContent = t('detectCores');
-  cards[2].querySelectorAll('.muted')[0].textContent = t('xhttpOnly');
-  cards[2].querySelectorAll('.muted')[1].textContent = t('settingsHint');
-  cards[3].querySelector('h2').textContent = t('logs');
-}
-
-// 从后端拉取最新状态并刷新整个界面
-async function refresh() {
-  try {
-    state = await (await fetch('/api/state')).json();
-  } catch (e) { return; }
-  state.language = state.language || 'zh-CN';
-  applyI18n();
-  renderTopbar();
-  renderNodes();
-  if (!settingsLoaded) {
-    document.getElementById('setCorePath').value = state.settings.corePath || '';
-    document.getElementById('setXrayPath').value = state.settings.xrayPath || '';
-    document.getElementById('setBasePort').value = state.settings.basePort || 20001;
-    document.getElementById('setAllowLan').checked = !!state.settings.allowLan;
-    settingsLoaded = true;
-  }
-}
-
-// 刷新顶部运行状态与按钮显隐
-function renderTopbar() {
-  const badge = document.getElementById('statusBadge');
-  badge.className = 'badge ' + (state.running ? 'on' : 'off');
-  badge.textContent = state.running ? t('running') : t('stopped');
-  document.getElementById('btnStart').style.display = state.running ? 'none' : '';
-  document.getElementById('btnRestart').style.display = state.running ? '' : 'none';
-  document.getElementById('btnStop').style.display = state.running ? '' : 'none';
-}
-
-// 渲染节点表格
-function renderNodes() {
-  const nodes = state.nodes || [];
-  document.getElementById('nodeCount').textContent = nodes.length;
-  document.getElementById('emptyHint').style.display = nodes.length ? 'none' : '';
-  const host = state.settings.allowLan ? location.hostname : '127.0.0.1';
-  const rows = nodes.map((n, i) => {
-    const addr = n.port > 0 ? `127.0.0.1:${n.port}` : '';
-    let delay = '';
-    if (n.delayMs > 0) delay = `<span class="delay-ok">${n.delayMs} ms</span>`;
-    else if (n.delayMs === -1) delay = `<span class="delay-bad">${t('failed')}</span>`;
-    const errLine = n.parseErr ? `<div class="err">${t('parseFailed')}: ${esc(n.parseErr)}</div>` : '';
-    return `<tr>
-      <td><input type="checkbox" class="rowChk" value="${n.id}"></td>
-      <td class="muted">${i + 1}</td>
-      <td>${esc(n.name)}${errLine}</td>
-      <td><span class="proto ${n.protocol}">${n.protocol || '?'}</span></td>
-      <td class="muted">${esc(n.server || '')}:${n.remote || ''}</td>
-      <td><input type="number" class="port-input" value="${n.port || ''}" placeholder="${t('auto')}"
-            onchange="updatePort('${n.id}', this.value)"></td>
-      <td>${addr ? `<span class="addr" onclick="copyAddr('${addr}')">${addr}</span>` : `<span class="muted">${t('unassigned')}</span>`}</td>
-      <td>${delay}</td>
-    </tr>`;
-  });
-  document.getElementById('nodeRows').innerHTML = rows.join('');
-}
-
-/* ================= 操作函数 ================= */
-
-// 批量导入分享链接
-async function importLinks() {
-  const box = document.getElementById('importBox');
-  if (!box.value.trim()) { toast(t('pasteFirst'), true); return; }
-  try {
-    const r = await post('/api/import', { links: box.value });
-    let msg = `${t('importOk')} ${r.added}`;
-    if (r.skipped) msg += `, ${t('skipped')} ${r.skipped}`;
-    if (r.failed && r.failed.length) msg += `, ${t('failed')} ${r.failed.length} (${r.failed[0]})`;
-    toast(msg, r.added === 0);
-    if (r.added > 0) box.value = '';
-    await refresh();
-  } catch (e) { toast(e.message, true); }
-}
-
-// 修改单个节点的本地端口
-async function updatePort(id, value) {
-  try {
-    await post('/api/update', { id, port: parseInt(value) || 0, name: '' });
-    if (state.running) toast(t('changedRestart'));
-    await refresh();
-  } catch (e) { toast(e.message, true); }
-}
-
-// 自动分配端口
-async function autoAssign() {
-  try {
-    const r = await post('/api/assign');
-    toast(`${t('assigned')} ${r.assigned} ${t('assignedSuffix')}`);
-    if (state.running && r.assigned > 0) toast(t('assignedRestart'));
-    await refresh();
-  } catch (e) { toast(e.message, true); }
-}
-
-// 启动（或重启）代理服务
-async function startService() {
-  const btn = document.getElementById('btnStart');
-  btn.disabled = true;
-  try {
-    await post('/api/start');
-    toast(t('serviceStarted'));
-  } catch (e) { toast(e.message, true); }
-  btn.disabled = false;
-  await refresh();
-}
-
-// 停止代理服务
-async function stopService() {
-  try {
-    await post('/api/stop');
-    toast(t('serviceStopped'));
-  } catch (e) { toast(e.message, true); }
-  await refresh();
-}
-
-// 测试全部节点延迟
-async function testAll() {
-  const btn = document.getElementById('btnTest');
-  btn.disabled = true; btn.textContent = t('testing');
-  try {
-    await post('/api/test');
-    toast(t('testDone'));
-  } catch (e) { toast(e.message, true); }
-  btn.disabled = false; btn.textContent = t('testAll');
-  await refresh();
-}
-
-// 删除勾选的节点
-async function deleteSelected() {
-  const ids = [...document.querySelectorAll('.rowChk:checked')].map(c => c.value);
-  if (!ids.length) { toast(t('chooseDelete'), true); return; }
-  if (!confirm(`${t('confirmDeletePrefix')} ${ids.length} ${t('confirmDeleteSuffix')}`)) return;
-  try {
-    const r = await post('/api/delete', { ids });
-    toast(`${t('deletedPrefix')} ${r.removed} ${t('deletedSuffix')}`);
-    if (state.running) toast(t('deletedRestart'));
-    document.getElementById('chkAll').checked = false;
-    await refresh();
-  } catch (e) { toast(e.message, true); }
-}
-
-// 全选/取消全选
-function toggleAll(chk) {
-  document.querySelectorAll('.rowChk').forEach(c => c.checked = chk.checked);
-}
-
-// 复制代理地址到剪贴板
-function copyAddr(addr) {
-  navigator.clipboard.writeText(addr).then(
-    () => toast(`${addr} ${t('copiedSuffix')}`),
-    () => toast(t('copyFailed'), true)
-  );
-}
-
-// 保存设置
-async function saveSettings() {
-  try {
-    await post('/api/settings', {
-      corePath: document.getElementById('setCorePath').value.trim(),
-      xrayPath: document.getElementById('setXrayPath').value.trim(),
-      basePort: parseInt(document.getElementById('setBasePort').value) || 20001,
-      allowLan: document.getElementById('setAllowLan').checked,
-    });
-    toast(t('settingsSaved') + (state.running ? t('restartAfterSave') : ''));
-    await refresh();
-  } catch (e) { toast(e.message, true); }
-}
-
-// 自动探测内核路径并填入输入框（不自动保存，由用户确认后点"保存设置"）
-async function detectCores() {
-  try {
-    const r = await (await fetch('/api/detect')).json();
-    const core = document.getElementById('setCorePath');
-    const xray = document.getElementById('setXrayPath');
-    if (r.corePath) core.value = r.corePath;
-    if (r.xrayPath) xray.value = r.xrayPath;
-    if (r.corePath || r.xrayPath) {
-      toast(t('detected'));
-    } else {
-      toast(t('notDetected'), true);
-    }
-  } catch (e) { toast(e.message, true); }
-}
-
-// 拉取并展示内核日志，自动滚动到底部
-async function refreshLogs() {
-  try {
-    const r = await (await fetch('/api/logs')).json();
-    const box = document.getElementById('logBox');
-    const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 10;
-    box.textContent = (r.logs || []).join('\n');
-    if (atBottom) box.scrollTop = box.scrollHeight;
-  } catch (e) {}
-}
-
-/* ================= 定时轮询 ================= */
-refresh();
-refreshLogs();
-setInterval(refresh, 3000);
-setInterval(refreshLogs, 2000);
-
-/* ================= 窗口关闭信标 =================
-   界面是 Edge --app 窗口，点右上角 X 只会关掉窗口，后台 Go 进程仍在运行。
-   关闭前通过 sendBeacon 通知后端，由后端在首次关闭时弹出"已最小化到托盘"气泡提示。
-   用 pagehide 而非 unload：Chromium 下 pagehide 更可靠，且 sendBeacon 能在卸载阶段送达。 */
-window.addEventListener('pagehide', function () {
-  try { navigator.sendBeacon('/api/ui-closed'); } catch (e) {}
-});
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="favicon.png" />
+    <title>PortWeaver · 多端口代理</title>
+    <link rel="stylesheet" href="app.css" />
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem("mpp-theme") || "light";
+    </script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="PortWeaver"
+        ><img
+          class="brand-mark"
+          src="favicon.png"
+          alt=""
+          width="40"
+          height="40"
+        /><span
+          >Port<span class="brand-light">Weaver</span
+          ><small>让每个连接，各有其路</small></span
+        ></a
+      >
+      <div class="nav-caption" data-i18n="workspace">工作空间</div>
+      <nav aria-label="主导航">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">◫</span
+          ><span data-i18n="dashboard">控制台</span>
+        </button>
+        <button class="nav-item" data-view="nodes">
+          <span class="nav-icon">⇄</span><span data-i18n="nodes">代理节点</span
+          ><span id="navCount" class="count">0</span>
+        </button>
+        <button class="nav-item" data-view="subscriptions" aria-label="订阅管理"><span class="nav-icon">◉</span><span data-i18n="subscriptions">订阅管理</span></button>
+        <button class="nav-item" data-view="logs">
+          <span class="nav-icon">≡</span><span data-i18n="logs">运行日志</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙</span
+          ><span data-i18n="settings">应用设置</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="engine-mini">
+          <span class="dot" id="coreDot"></span>
+          <div>
+            <strong data-i18n="builtin">内置双内核</strong
+            ><small id="coreSummary">正在检查内核…</small>
+          </div>
+          <span class="tiny-arrow">↗</span>
+        </div>
+        <div class="sidebar-foot">
+          <span id="platformLabel">PortWeaver</span><span>本地运行</span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="breadcrumb">
+          工作空间 <span>/</span> <strong id="breadcrumb">控制台</strong>
+        </div>
+        <div class="top-actions">
+          <button
+            class="icon-button"
+            id="themeButton"
+            aria-label="切换主题"
+            title="切换主题"
+          >
+            ◐</button
+          ><button class="text-button" id="languageButton">EN</button
+          ><span class="local-badge"
+            ><span class="dot"></span
+            ><span data-i18n="local">本机管理</span></span
+          >
+        </div>
+      </header>
+      <div class="content">
+        <div id="offlineBanner" class="banner error" hidden data-i18n="offline">
+          无法连接本机服务，正在尝试重新连接…
+        </div>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow">YOUR CONNECTIONS, ORGANIZED</div>
+            <h1 id="pageTitle">代理控制台</h1>
+            <p id="pageSubtitle">一个节点，一个端口。让多路连接井然有序。</p>
+          </div>
+          <div class="service-actions">
+            <span id="statusBadge" class="status-badge"
+              ><span class="dot"></span
+              ><span id="statusText">服务未启动</span></span
+            ><button class="button" id="btnStop" hidden data-i18n="stop">
+              停止</button
+            ><button class="button primary" id="btnStart">
+              <span>▷</span><span id="startText">启动服务</span>
+            </button>
+          </div>
+        </section>
+        <div id="dirtyBanner" class="banner" hidden>
+          <span data-i18n="dirty">配置已修改，重启服务后生效。</span
+          ><button class="text-button" id="applyChanges" data-i18n="apply">
+            立即应用
+          </button>
+        </div>
+        <section class="stats-grid" data-pages="dashboard" aria-label="概览">
+          <article class="stat">
+            <div class="stat-label">
+              <span data-i18n="totalNodes">全部节点</span
+              ><span class="stat-icon blue">⇄</span>
+            </div>
+            <div class="stat-value" id="statNodes">0<small>个</small></div>
+            <div class="stat-foot" data-i18n="nodesHint">你的独立代理连接</div>
+          </article>
+          <article class="stat">
+            <div class="stat-label">
+              <span data-i18n="assignedPorts">已分配端口</span
+              ><span class="stat-icon purple">⌘</span>
+            </div>
+            <div class="stat-value" id="statPorts">0<small>个</small></div>
+            <div class="stat-foot" id="statPortsHint">
+              从 20001 开始自动分配
+            </div>
+          </article>
+          <article class="stat">
+            <div class="stat-label">
+              <span data-i18n="healthyNodes">连通节点</span
+              ><span class="stat-icon teal">⌁</span>
+            </div>
+            <div class="stat-value" id="statHealthy">—</div>
+            <div class="stat-foot" data-i18n="healthyHint">
+              启动后可测试连接质量
+            </div>
+          </article>
+          <article class="stat">
+            <div class="stat-label">
+              <span data-i18n="engineStatus">内核状态</span
+              ><span class="stat-icon amber">◇</span>
+            </div>
+            <div class="stat-value text-value" id="statCores">检查中</div>
+            <div class="stat-foot" data-i18n="engineHint">
+              mihomo + Xray · 随应用提供
+            </div>
+          </article>
+        </section>
+        <section
+          class="panel nodes-panel"
+          data-pages="dashboard nodes"
+          id="nodesPanel"
+        >
+          <div class="panel-heading">
+            <div>
+              <h2 data-i18n="nodeList">代理节点</h2>
+              <p data-i18n="nodeListHint">
+                每个本地端口同时支持 HTTP 与 SOCKS5
+              </p>
+            </div>
+            <div class="heading-actions"><button class="button" id="openSubscriptions" data-i18n="addSubscription">添加订阅</button>
+            <button class="button primary" id="openImport">
+              <span>＋</span><span data-i18n="importNodes">导入节点</span>
+            </button></div>
+          </div>
+          <div class="table-toolbar">
+            <div class="search-field">
+              <span>⌕</span
+              ><input
+                type="search"
+                id="searchBox"
+                placeholder="搜索名称、服务器或端口…"
+                aria-label="搜索节点"
+                data-placeholder="search"
+              />
+            </div>
+            <select id="protocolFilter" aria-label="筛选协议">
+              <option value="" data-i18n="allProtocols">全部协议</option>
+              <option>vless</option>
+              <option>vmess</option>
+              <option>trojan</option>
+              <option>ss</option>
+              <option>hysteria2</option>
+              <option>vless-xhttp</option>
+            </select>
+            <select id="sourceFilter" aria-label="筛选订阅来源"><option value="" data-i18n="allSources">全部来源</option></select>
+            <select id="enabledFilter" aria-label="筛选启用状态"><option value="" data-i18n="allStates">全部状态</option><option value="on" data-i18n="enabled">已启用</option><option value="off" data-i18n="disabled">未启用</option></select>
+            <div class="toolbar-actions">
+              <button class="button subtle" id="btnEnable" disabled data-i18n="enableSelected">启用所选</button><button class="button subtle" id="btnDisable" disabled data-i18n="disableSelected">停用所选</button>
+              <button class="button subtle" id="btnAssign" data-i18n="assign">
+                分配端口</button
+              ><button class="button subtle" id="btnTest" data-i18n="test">
+                测试延迟</button
+              ><button class="button subtle danger" id="btnDelete" disabled>
+                <span data-i18n="delete">删除</span
+                ><span id="selectedCount"></span>
+              </button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="check-cell">
+                    <input
+                      type="checkbox"
+                      id="chkAll"
+                      aria-label="选择所有可见节点"
+                    />
+                  </th>
+                  <th data-i18n="enabledColumn">启用</th><th data-i18n="name">节点名称</th>
+                  <th data-i18n="protocol">协议</th>
+                  <th data-i18n="server">服务器</th>
+                  <th data-i18n="port">本地端口</th>
+                  <th data-i18n="address">代理地址</th>
+                  <th data-i18n="delay">延迟</th>
+                </tr>
+              </thead>
+              <tbody id="nodeRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="emptyHint">
+            <div class="empty-art"><span>⇄</span><i></i><b>＋</b></div>
+            <h3 id="emptyTitle">从你的第一个节点开始</h3>
+            <p id="emptyText">粘贴分享链接，自动为每个节点创建独立代理端口。</p>
+            <button class="button" id="emptyImport" data-i18n="importFirst">
+              ＋ 导入第一个节点
+            </button>
+            <div class="protocols">
+              VLESS <span>·</span> VMess <span>·</span> Trojan <span>·</span> SS
+              <span>·</span> Hysteria2 <span>·</span> XHTTP
+            </div>
+          </div>
+          <div class="table-footer">
+            <span><span id="tableSummary">共 0 个节点</span><span class="enabled-summary" id="enabledSummary"></span></span
+            ><span
+              ><span class="dot"></span
+              ><span data-i18n="addressHint">点击代理地址即可复制</span></span
+            >
+          </div>
+        </section>
+        <section class="quick-note" data-pages="dashboard">
+          <div class="note-icon">✦</div>
+          <div>
+            <strong data-i18n="readyTitle">内核已准备，连接只需一步</strong>
+            <p data-i18n="readyHint">
+              无需安装其他代理工具。导入你的节点，点击启动，剩下的交给
+              PortWeaver。
+            </p>
+          </div>
+          <button
+            class="text-button"
+            id="openSettings"
+            data-i18n="viewSettings"
+          >
+            查看设置 ↗
+          </button>
+        </section>
+        <section class="panel subscriptions-panel" data-pages="subscriptions" hidden>
+          <div class="panel-heading"><div><h2 data-i18n="addSubscription">添加订阅</h2><p data-i18n="subscriptionHint">支持 Clash YAML、v2ray 明文与 Base64；自动识别格式</p></div><span class="pill">Clash / v2ray</span></div>
+          <form id="subscriptionForm" class="subscription-form">
+            <label><span data-i18n="subscriptionName">订阅名称（可选）</span><input id="subscriptionName" maxlength="80" autocomplete="off" data-placeholder="subscriptionNamePlaceholder" placeholder="例如：工作线路" /></label>
+            <label class="url-field"><span data-i18n="subscriptionURL">订阅链接</span><input id="subscriptionURL" type="url" required autocomplete="off" spellcheck="false" placeholder="https://example.com/subscribe?token=…" /></label>
+            <button class="button primary" id="btnSubscribe" type="submit" data-i18n="importSubscription">导入订阅</button>
+            <div id="subscriptionResult" class="import-result" role="status" hidden></div>
+          </form>
+          <div class="subscription-guide"><span class="note-icon">⇄</span><p data-i18n="subscriptionGuide">导入后，在节点列表启用所需节点。可混合多个订阅的节点，每个节点独立分配端口。新节点默认未启用。</p></div>
+        </section>
+        <section class="panel subscriptions-panel" data-pages="subscriptions" hidden>
+          <div class="panel-heading"><div><h2 data-i18n="mySubscriptions">我的订阅</h2><p data-i18n="subscriptionRefreshHint">更新保留现有节点的启用状态和端口；已下架节点将移除。</p></div><button class="button" id="refreshSubscriptions" data-i18n="refreshAll">更新全部</button></div>
+          <div id="subscriptionList" class="subscription-list"></div>
+          <div id="noSubscriptions" class="subscription-empty" data-i18n="noSubscriptions">还没有订阅，请粘贴上方订阅链接开始。</div>
+        </section>
+        <section class="panel settings-panel" data-pages="settings" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2 data-i18n="networkSettings">网络设置</h2>
+              <p data-i18n="settingsHint">设置自动分配的端口范围与连接方式</p>
+            </div>
+          </div>
+          <form id="settingsForm" class="settings-body">
+            <div class="setting-row">
+              <label for="setBasePort"
+                ><strong data-i18n="basePort">起始端口</strong
+                ><small data-i18n="basePortHint"
+                  >自动为未分配的节点依次分配端口</small
+                ></label
+              ><input
+                id="setBasePort"
+                type="number"
+                min="1"
+                max="55535"
+                required
+                value="20001"
+              />
+            </div>
+            <div class="setting-row">
+              <label for="setAllowLan"
+                ><strong data-i18n="allowLan">允许局域网访问</strong
+                ><small data-i18n="lanHint"
+                  >开启后，同一网络的设备可通过本机 IP 连接代理</small
+                ></label
+              ><input type="checkbox" id="setAllowLan" class="switch" />
+            </div>
+            <div class="form-footer">
+              <span class="muted" data-i18n="restartHint"
+                >运行中的服务需重启以应用修改</span
+              ><button class="button primary" type="submit" data-i18n="save">
+                保存设置
+              </button>
+            </div>
+          </form>
+        </section>
+        <section class="panel" data-pages="settings" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2 data-i18n="builtin">内置双内核</h2>
+              <p data-i18n="builtinHint">离线可用 · 自动加载 · 完整性校验</p>
+            </div>
+            <span class="pill" data-i18n="managed">自动管理</span>
+          </div>
+          <div class="core-grid" id="coreDetails"></div>
+        </section>
+        <section class="panel" data-pages="settings" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2 data-i18n="preferences">界面偏好</h2>
+              <p data-i18n="preferencesHint">设置语言及关闭窗口时的行为</p>
+            </div>
+            <a class="button" href="settings.html" data-i18n="openPreferences"
+              >打开偏好设置 ↗</a
+            >
+          </div>
+        </section>
+        <section class="panel logs-panel" data-pages="logs" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2 data-i18n="logs">运行日志</h2>
+              <p data-i18n="logsHint">实时查看 mihomo 与 Xray 的运行情况</p>
+            </div>
+            <div class="log-actions">
+              <button class="button" id="pauseLogs" data-i18n="pause">
+                暂停刷新</button
+              ><button class="button" id="copyLogs" data-i18n="copyLogs">
+                复制日志
+              </button>
+            </div>
+          </div>
+          <pre id="logBox" tabindex="0" aria-label="内核运行日志"></pre>
+          <div class="table-footer">
+            <span id="logStatus">每 2 秒自动刷新</span
+            ><span>最多保留 500 条</span>
+          </div>
+        </section>
+        <footer class="main-footer">
+          <span
+            >PortWeaver
+            <span class="footer-separator">/</span> 为有序的连接而设计</span
+          ><span>HTTP & SOCKS5</span>
+        </footer>
+      </div>
+    </main>
+    <dialog id="importDialog" aria-labelledby="importTitle">
+      <form id="importForm">
+        <div class="dialog-heading">
+          <div>
+            <span class="eyebrow">ADD CONNECTIONS</span>
+            <h2 id="importTitle" data-i18n="importNodes">导入节点</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            id="closeImport"
+            aria-label="关闭导入窗口"
+          >
+            ×
+          </button>
+        </div>
+        <p class="dialog-description" data-i18n="importHint">
+          粘贴节点分享链接，每行一个。重复链接会自动跳过。
+        </p>
+        <label for="importBox" class="sr-only">节点分享链接</label
+        ><textarea
+          id="importBox"
+          spellcheck="false"
+          placeholder="vless://…&#10;vmess://…&#10;trojan://…&#10;ss://…&#10;hysteria2://…"
+          required
+        ></textarea>
+        <div id="importResult" class="import-result" role="status" hidden></div>
+        <div class="dialog-footer">
+          <span class="muted" data-i18n="importFooter"
+            >支持 XHTTP，自动选择合适内核</span
+          ><button
+            type="submit"
+            class="button primary"
+            id="btnImport"
+            data-i18n="import"
+          >
+            导入节点
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
 </html>

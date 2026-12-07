@@ -10,13 +10,13 @@
   },
   "StringFileInfo": {
     "CompanyName": "shao-ye",
-    "ProductName": "MultiPortProxy",
+    "ProductName": "PortWeaver",
     "FileDescription": "Multi-node local port proxy for Windows",
     "FileVersion": "1.0.23.0",
     "ProductVersion": "1.0.23.0",
     "LegalCopyright": "Copyright (c) 2026 shao-ye. MIT License.",
-    "OriginalFilename": "MultiPortProxy.exe",
-    "InternalName": "MultiPortProxy"
+    "OriginalFilename": "PortWeaver.exe",
+    "InternalName": "PortWeaver"
   },
   "VarFileInfo": {
     "Translation": { "LangID": "0804", "CharsetID": "04B0" }

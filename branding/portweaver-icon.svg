@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>PortWeaver</title>
+  <desc>Two independent routes weave across a deep teal tile, connecting four ports.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#164e56"/><stop offset=".55" stop-color="#102f3b"/><stop offset="1" stop-color="#101c30"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="240" y1="320" x2="790" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b8ffde"/><stop offset="1" stop-color="#39ddc8"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="240" y1="720" x2="790" y2="320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#54b7ee"/><stop offset="1" stop-color="#e2f7ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="15" flood-color="#06121d" flood-opacity=".2"/>
+    </filter>
+  </defs>
+  <!-- 透明外边距和圆角适配 macOS Dock；路径在小尺寸下仍保持清楚的轮廓。 -->
+  <rect x="64" y="56" width="896" height="896" rx="204" fill="url(#tile)" filter="url(#shadow)"/>
+  <rect x="65" y="57" width="894" height="894" rx="203" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-width="68">
+    <path d="M276 326 H382 C564 326 460 698 642 698 H748" stroke="url(#mint)"/>
+    <!-- 深色留缝制造交织关系，也避免两条线路在交点糊成一团。 -->
+    <path d="M276 698 H382 C564 698 460 326 642 326 H748" stroke="#112f3b" stroke-width="102"/>
+    <path d="M276 698 H382 C564 698 460 326 642 326 H748" stroke="url(#ice)"/>
+  </g>
+  <g fill="#122e3a" stroke-width="21">
+    <circle cx="276" cy="326" r="39" stroke="#b8ffde"/>
+    <circle cx="748" cy="698" r="39" stroke="#39ddc8"/>
+    <circle cx="276" cy="698" r="39" stroke="#54b7ee"/>
+    <circle cx="748" cy="326" r="39" stroke="#e2f7ff"/>
+  </g>
+</svg>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 独立设置窗口：标题须与 tray_windows.go 的 settingsWindowTitles 精确一致，供托盘定位/聚焦/关闭 -->
 <link rel="icon" type="image/png" href="favicon.png">
-<title>设置 - 多节点端口代理</title>
+<title>设置 - PortWeaver · 多端口代理</title>
 <style>
   /* ---------- 深色主题（与主界面一致） ---------- */
   html { color-scheme: dark; } /* 让原生下拉框列表、滚动条跟随深色 */
@@ -43,12 +43,25 @@
     font-size: 13px; display: none; z-index: 99; box-shadow: 0 4px 16px rgba(0,0,0,.4);
   }
   #toast.error { background: #b91c1c; }
+
+  /* 与主控制台共享颜色与系统字体；保留独立设置窗口的小尺寸布局。 */
 </style>
+<link rel="stylesheet" href="app.css">
+<style>
+  body { background: var(--bg); color: var(--text); min-width: 0; }
+  h1 { color: var(--text); }
+  .card { background: var(--panel); border-color: var(--border); }
+  .sub,.muted,.pref-item > label { color: var(--muted); }
+  select { background: var(--input); color: var(--text); border-color: var(--border); }
+  #hint { border-color: var(--border); }
+</style>
+<script>document.documentElement.dataset.theme=localStorage.getItem('mpp-theme')||'light';</script>
 </head>
 <body>
 
 <div id="toast"></div>
 
+<a href="/" style="color:var(--accent);font-size:12px">← PortWeaver</a>
 <h1 id="pageTitle">设置</h1>
 <div class="sub" id="pageSub">调整窗口关闭行为、界面浏览器和界面语言，更改即时生效。</div>
 
@@ -74,7 +87,7 @@
 // 文案表（中/英）。docTitle 须与后端 settingsWindowTitles 精确一致。
 const T = {
   'zh-CN': {
-    docTitle: '设置 - 多节点端口代理',
+    docTitle: '设置 - PortWeaver · 多端口代理',
     pageTitle: '设置',
     pageSub: '调整窗口关闭行为、界面浏览器和界面语言，更改即时生效。',
     lblClose: '关闭窗口时',
@@ -83,14 +96,14 @@ const T = {
     hint: '更改即时生效。浏览器下拉框只列出支持独立应用窗口的浏览器。',
     closeAsk: '每次询问（关闭时弹窗选择）',
     closeExit: '直接退出程序',
-    closeTray: '最小化到托盘',
+    closeTray: '保留后台运行（托盘 / 菜单栏）',
     browserSystem: '跟随系统默认',
     browserSystemNamed: '跟随系统默认（%s）',
     saved: '设置已保存',
     failed: '请求失败',
   },
   en: {
-    docTitle: 'Settings - MultiPortProxy',
+    docTitle: 'Settings - PortWeaver',
     pageTitle: 'Settings',
     pageSub: 'Adjust close behavior, browser and language. Changes apply instantly.',
     lblClose: 'When window closes',
@@ -133,6 +146,7 @@ async function load() {
   catch (e) { return; }
   langCur = prefs.language === 'en' ? 'en' : 'zh-CN';
   render();
+  try { const state = await (await fetch('/api/state')).json(); if (state.platform?.nativeWindow) { document.getElementById('prefBrowser').closest('.pref-item').hidden = true; } } catch(e) {}
 }
 
 // 渲染整页（语言切换后重建本地化文案与下拉选项，并按当前值选中）

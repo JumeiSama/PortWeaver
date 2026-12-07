@@ -12,7 +12,7 @@ const errorAlreadyExists syscall.Errno = 183
 // acquireSingleInstance 使用 Windows 命名互斥锁保证后端进程只有一个。
 // 返回的 release 需要由首个实例持有到进程退出；第二个返回值表示已有实例在运行。
 func acquireSingleInstance() (release func(), alreadyRunning bool) {
-	name := utf16Ptr(`Local\MultiPortProxy.SingleInstance`)
+	name := utf16Ptr(`Local\PortWeaver.SingleInstance`)
 	h, _, err := procCreateMutexW.Call(
 		0,
 		1,

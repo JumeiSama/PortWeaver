@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 独立关闭确认窗口：标题须与 tray_windows.go 的 closePromptTitles 精确一致，供托盘定位/关闭 -->
 <link rel="icon" type="image/png" href="favicon.png">
-<title>退出 - 多节点端口代理</title>
+<title>退出 - PortWeaver · 多端口代理</title>
 <style>
   /* ---------- 深色主题（与设置窗一致） ---------- */
   html { color-scheme: dark; }
@@ -75,7 +75,7 @@ function t(k) { return (T[langCur] && T[langCur][k]) || T['zh-CN'][k] || k; }
 
 function render() {
   document.documentElement.lang = langCur;
-  document.title = langCur === 'en' ? 'Exit - MultiPortProxy' : '退出 - 多节点端口代理';
+  document.title = langCur === 'en' ? 'Exit - PortWeaver' : '退出 - PortWeaver · 多端口代理';
   document.getElementById('title').textContent = t('title');
   document.getElementById('desc').innerHTML = t('desc');
   document.getElementById('btnExit').textContent = t('exit');

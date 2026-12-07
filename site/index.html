@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultiPortProxy · 多节点端口代理</title>
-<meta name="description" content="把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。复用 v2rayN 内核，纯 Go 实现。">
+<title>PortWeaver · 多端口代理 · 项目主页</title>
+<meta name="description" content="把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。内置 mihomo / Xray 双内核，支持 macOS Apple Silicon 与 Windows。">
 <link rel="icon" type="image/png" href="assets/icon.png">
 <style>
   :root {
@@ -262,16 +262,16 @@
   }
 </style>
 </head>
-<body data-sponsors-api="/api/sponsors">
+<body>
 
 <nav>
   <div class="wrap">
-    <span class="logo"><img src="assets/icon.png" alt="M" class="logo-icon">MultiPortProxy</span>
+    <span class="logo"><img src="assets/icon.png" alt="PortWeaver" class="logo-icon">PortWeaver</span>
     <span class="spacer"></span>
     <a class="navlink" href="#features" data-i18n="navFeatures">特性</a>
     <a class="navlink" href="#screenshot" data-i18n="navScreenshot">截图</a>
     <a class="navlink" href="#download" data-i18n="navDownload">下载</a>
-    <a class="navlink" href="#sponsor" data-i18n="navSponsor">赞助</a>
+    <a class="navlink" href="#sponsor" data-i18n="navSponsor">支持上游</a>
     <div class="language-menu" id="languageMenu">
       <button class="language-trigger" id="languageTrigger" type="button" aria-haspopup="true" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -290,18 +290,18 @@
         </button>
       </div>
     </div>
-    <a class="btn" href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn" href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener">GitHub</a>
   </div>
 </nav>
 
 <header>
   <div class="wrap">
-    <span class="tag" data-i18n="heroTag">复用 v2rayN 内核 · 零第三方依赖 · 单文件运行</span>
-    <h1 data-i18n="heroTitle">多节点端口代理</h1>
+    <span class="tag" data-i18n="heroTag">内置双内核 · macOS Apple Silicon / Windows · 开箱即用</span>
+    <h1 data-i18n="heroTitle">PortWeaver · 多端口代理</h1>
     <p class="sub" data-i18n-html="heroSubtitle">把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5 / http，让指纹浏览器的不同环境可以<strong>同时</strong>走不同节点出口。</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/shao-ye/MultiPortProxy/releases/latest/download/MultiPortProxy.exe" data-i18n="downloadWindows">下载 Windows 版</a>
-      <a class="btn" href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener" data-i18n="openSource">GitHub 开源</a>
+      <a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases" data-i18n="downloadWindows">下载 PortWeaver</a>
+      <a class="btn" href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener" data-i18n="openSource">GitHub 开源</a>
     </div>
 
     <div class="diagram">
@@ -335,7 +335,7 @@
       <div class="feature"><div class="icon">🧩</div><h3 data-i18n="featureProtocolTitle">多协议支持</h3><p data-i18n="featureProtocolText">覆盖 VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp。</p></div>
       <div class="feature"><div class="icon">⚙️</div><h3 data-i18n="featureCoresTitle">双内核架构</h3><p data-i18n="featureCoresText">常规协议走 mihomo，xhttp 节点自动改由 xray 承载并桥接，无需手动配置。</p></div>
       <div class="feature"><div class="icon">⚡</div><h3 data-i18n="featureLatencyTitle">延迟测试</h3><p data-i18n="featureLatencyText">一键测试每个端口的真实连通性与延迟，节点状态一目了然。</p></div>
-      <div class="feature"><div class="icon">♻️</div><h3 data-i18n="featureReuseTitle">复用 v2rayN 内核</h3><p data-i18n="featureReuseText">不打包内核，自动探测 v2rayN 自带的 mihomo / xray，与 v2rayN 共存不冲突。</p></div>
+      <div class="feature"><div class="icon">♻️</div><h3 data-i18n="featureReuseTitle">内置 mihomo / Xray</h3><p data-i18n="featureReuseText">双内核随应用分发，自动校验并释放，无需安装其他客户端或指定内核路径。</p></div>
     </div>
   </div>
 </section>
@@ -343,8 +343,8 @@
 <section id="screenshot" style="background:var(--bg2);">
   <div class="wrap shot">
     <h2 class="section-title" data-i18n="screenshotTitle">界面预览</h2>
-    <p class="section-desc" data-i18n="screenshotDesc">内嵌网页界面，以独立窗口弹出，体验接近原生桌面应用</p>
-    <img src="assets/screenshot.png" alt="MultiPortProxy 应用界面" data-i18n-attr="alt:screenshotAlt">
+    <p class="section-desc" data-i18n="screenshotDesc">全新明暗主题界面，macOS 原生 WebKit 窗口，支持搜索、筛选与批量管理</p>
+    <img src="assets/screenshot.png" alt="PortWeaver 应用界面" data-i18n-attr="alt:screenshotAlt">
   </div>
 </section>
 
@@ -352,23 +352,23 @@
   <div class="wrap">
     <div class="download-box">
       <h2 class="section-title" style="margin-bottom:10px;" data-i18n="downloadTitle">立即下载</h2>
-      <p class="section-desc" style="margin-bottom:26px;" data-i18n="downloadDesc">单文件可执行程序，双击即用，无需安装</p>
-      <a class="btn primary" style="font-size:15px;padding:13px 28px;" href="https://github.com/shao-ye/MultiPortProxy/releases/latest/download/MultiPortProxy.exe" data-i18n="downloadExe">MultiPortProxy.exe（Windows 64 位）</a>
-      <div class="ver" data-i18n-html="latestVersion">最新版本见 <a href="https://github.com/shao-ye/MultiPortProxy/releases/latest" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a></div>
-      <p class="note" data-i18n="downloadNote">需自备 mihomo / xray 内核（可直接复用 v2rayN 安装目录下的）</p>
+      <p class="section-desc" style="margin-bottom:26px;" data-i18n="downloadDesc">选择对应平台的完整 ZIP，解压后打开即可使用</p>
+      <a class="btn primary" style="font-size:15px;padding:13px 28px;" href="https://github.com/JumeiSama/PortWeaver/releases" data-i18n="downloadExe">选择 macOS / Windows 安装包</a>
+      <div class="ver" data-i18n-html="latestVersion">PortWeaver 安装包与校验文件见 <a href="https://github.com/JumeiSama/PortWeaver/releases" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a></div>
+      <p class="note" data-i18n="downloadNote">支持 macOS 13+ Apple Silicon 与 Windows 10/11 x64，发行包已内置双内核。</p>
     </div>
   </div>
 </section>
 
 <section id="sponsor" style="background:var(--bg2);">
   <div class="wrap sponsor">
-    <h2 class="section-title" data-i18n="sponsorTitle">赞助支持</h2>
-    <p class="section-desc" data-i18n="sponsorDesc">你的支持会直接投入兼容性维护、协议适配和更可靠的发布体验。</p>
+    <h2 class="section-title" data-i18n="sponsorTitle">支持上游作者</h2>
+    <p class="section-desc" data-i18n="sponsorDesc">以下入口用于支持原项目作者 shao-ye；PortWeaver 基于其 MIT 开源项目改造。</p>
     <div class="sponsor-purpose">
       <article class="purpose-card">
         <span class="purpose-index">01</span>
         <h3 data-i18n="purposeMaintenanceTitle">持续兼容维护</h3>
-        <p data-i18n="purposeMaintenanceText">跟进 v2rayN、mihomo、xray 和 Windows 环境变化，减少升级后的使用断层。</p>
+        <p data-i18n="purposeMaintenanceText">跟进 mihomo、Xray、macOS 和 Windows 环境变化，减少升级后的使用断层。</p>
       </article>
       <article class="purpose-card">
         <span class="purpose-index">02</span>
@@ -401,18 +401,7 @@
     <p class="thanks" data-i18n="thanks">微信或支付宝扫一扫 · 感谢每一份支持</p>
     <p class="non-financial" data-i18n-html="nonFinancialSupport">暂时不方便赞助也完全没关系。给项目一个 <a href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener">Star</a>、提交问题或分享真实使用反馈，同样非常有帮助。</p>
 
-    <div class="sponsor-wall">
-      <div class="sponsor-wall-head">
-        <div>
-          <h3 data-i18n="sponsorWallTitle">感谢公开赞助者</h3>
-          <p data-i18n="sponsorWallDesc">这里仅展示选择公开身份的 GitHub Sponsors 支持者。</p>
-        </div>
-        <span class="sponsor-count" id="sponsorCount" data-i18n="sponsorCountLoading">读取中</span>
-      </div>
-      <div class="sponsor-grid" id="sponsorGrid" aria-live="polite">
-        <p class="sponsor-wall-state" data-i18n="sponsorLoading">正在加载公开赞助者…</p>
-      </div>
-    </div>
+
   </div>
 </section>
 
@@ -424,24 +413,24 @@
 
 <footer>
   <div class="wrap">
-    MultiPortProxy · MIT License ·
-    <a href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener">GitHub</a>
+    PortWeaver · MIT License ·
+    <a href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener">GitHub</a>
   </div>
 </footer>
 
 <script>
 const translations = {
   'zh-CN': {
-    pageTitle: 'MultiPortProxy · 多节点端口代理',
-    metaDescription: '把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。复用 v2rayN 内核，纯 Go 实现。',
+    pageTitle: 'PortWeaver · 多端口代理 · 项目主页',
+    metaDescription: '把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。内置 mihomo / Xray 双内核，支持 macOS Apple Silicon 与 Windows。',
     navFeatures: '特性',
     navScreenshot: '截图',
     navDownload: '下载',
-    navSponsor: '赞助',
-    heroTag: '复用 v2rayN 内核 · 零第三方依赖 · 单文件运行',
-    heroTitle: '多节点端口代理',
+    navSponsor: '支持上游',
+    heroTag: '内置双内核 · macOS Apple Silicon / Windows · 开箱即用',
+    heroTitle: 'PortWeaver · 多端口代理',
     heroSubtitle: '把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5 / http，让指纹浏览器的不同环境可以<strong>同时</strong>走不同节点出口。',
-    downloadWindows: '下载 Windows 版',
+    downloadWindows: '下载 PortWeaver',
     openSource: 'GitHub 开源',
     env1: '指纹浏览器环境 1',
     env2: '指纹浏览器环境 2',
@@ -460,20 +449,20 @@ const translations = {
     featureCoresText: '常规协议走 mihomo，xhttp 节点自动改由 xray 承载并桥接，无需手动配置。',
     featureLatencyTitle: '延迟测试',
     featureLatencyText: '一键测试每个端口的真实连通性与延迟，节点状态一目了然。',
-    featureReuseTitle: '复用 v2rayN 内核',
-    featureReuseText: '不打包内核，自动探测 v2rayN 自带的 mihomo / xray，与 v2rayN 共存不冲突。',
+    featureReuseTitle: '内置 mihomo / Xray',
+    featureReuseText: '双内核随应用分发，自动校验并释放，无需安装其他客户端或指定内核路径。',
     screenshotTitle: '界面预览',
-    screenshotDesc: '内嵌网页界面，以独立窗口弹出，体验接近原生桌面应用',
-    screenshotAlt: 'MultiPortProxy 应用界面',
+    screenshotDesc: '全新明暗主题界面，macOS 原生 WebKit 窗口，支持搜索、筛选与批量管理',
+    screenshotAlt: 'PortWeaver 应用界面',
     downloadTitle: '立即下载',
-    downloadDesc: '单文件可执行程序，双击即用，无需安装',
-    downloadExe: 'MultiPortProxy.exe（Windows 64 位）',
-    latestVersion: '最新版本见 <a href="https://github.com/shao-ye/MultiPortProxy/releases/latest" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a>',
-    downloadNote: '需自备 mihomo / xray 内核（可直接复用 v2rayN 安装目录下的）',
-    sponsorTitle: '赞助支持',
-    sponsorDesc: '你的支持会直接投入兼容性维护、协议适配和更可靠的发布体验。',
+    downloadDesc: '选择对应平台的完整 ZIP，解压后打开即可使用',
+    downloadExe: '选择 macOS / Windows 安装包',
+    latestVersion: 'PortWeaver 安装包与校验文件见 <a href="https://github.com/JumeiSama/PortWeaver/releases" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a>',
+    downloadNote: '支持 macOS 13+ Apple Silicon 与 Windows 10/11 x64，发行包已内置双内核。',
+    sponsorTitle: '支持上游作者',
+    sponsorDesc: '以下入口用于支持原项目作者 shao-ye；PortWeaver 基于其 MIT 开源项目改造。',
     purposeMaintenanceTitle: '持续兼容维护',
-    purposeMaintenanceText: '跟进 v2rayN、mihomo、xray 和 Windows 环境变化，减少升级后的使用断层。',
+    purposeMaintenanceText: '跟进 mihomo、Xray、macOS 和 Windows 环境变化，减少升级后的使用断层。',
     purposeProtocolsTitle: '协议与体验改进',
     purposeProtocolsText: '完善新传输协议支持、节点管理、故障提示和多环境工作流。',
     purposeReleaseTitle: '可靠发布与文档',
@@ -499,16 +488,16 @@ const translations = {
     disclaimer: '<strong>免责声明：</strong>本工具仅用于在本机对你自己拥有合法使用权的代理节点做端口管理与分发，方便多环境调试等技术用途。使用者须遵守所在国家和地区的法律法规，并对自己的使用行为负全部责任。作者不对任何滥用行为承担责任。'
   },
   en: {
-    pageTitle: 'MultiPortProxy · Multi-node Port Proxy',
-    metaDescription: 'Map multiple proxy nodes to separate local ports. Each port supports socks5/http, ideal for multi-profile antidetect browser workflows. Reuses v2rayN cores and is built in pure Go.',
+    pageTitle: 'PortWeaver · Multi-node Port Proxy · Website',
+    metaDescription: 'Map multiple proxy nodes to separate local ports. Each port supports socks5/http, ideal for multi-profile antidetect browser workflows. Includes mihomo / Xray cores for macOS Apple Silicon and Windows.',
     navFeatures: 'Features',
     navScreenshot: 'Screenshot',
     navDownload: 'Download',
-    navSponsor: 'Sponsor',
-    heroTag: 'Reuse v2rayN cores · Zero third-party dependencies · Single executable',
-    heroTitle: 'Multi-node Port Proxy',
+    navSponsor: 'Support upstream',
+    heroTag: 'Bundled cores · macOS Apple Silicon / Windows · Ready to use',
+    heroTitle: 'PortWeaver · Multi-port Proxy',
     heroSubtitle: 'Map multiple proxy nodes to different local ports. Each port serves socks5 / http so separate browser profiles can use different exits <strong>at the same time</strong>.',
-    downloadWindows: 'Download for Windows',
+    downloadWindows: 'Download PortWeaver',
     openSource: 'Open source on GitHub',
     env1: 'Browser profile 1',
     env2: 'Browser profile 2',
@@ -527,20 +516,20 @@ const translations = {
     featureCoresText: 'Regular protocols use mihomo. xhttp nodes are automatically handled by xray and bridged back.',
     featureLatencyTitle: 'Latency testing',
     featureLatencyText: 'Test real connectivity and latency for every local port in one click.',
-    featureReuseTitle: 'Reuse v2rayN cores',
-    featureReuseText: 'No bundled cores. The app auto-detects mihomo / xray from v2rayN and coexists cleanly.',
+    featureReuseTitle: 'Bundled mihomo / Xray',
+    featureReuseText: 'Both cores ship with the app, are verified and extracted automatically, and require no external client or path selection.',
     screenshotTitle: 'Interface Preview',
-    screenshotDesc: 'Embedded web UI opened in an app-style desktop window.',
-    screenshotAlt: 'MultiPortProxy application interface',
+    screenshotDesc: 'Light/dark themes, search and batch actions, with a native WebKit window on macOS.',
+    screenshotAlt: 'PortWeaver application interface',
     downloadTitle: 'Download',
-    downloadDesc: 'Single executable. No installer required.',
-    downloadExe: 'MultiPortProxy.exe (Windows 64-bit)',
-    latestVersion: 'Latest version on <a href="https://github.com/shao-ye/MultiPortProxy/releases/latest" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a>',
-    downloadNote: 'Requires local mihomo / xray cores. You can reuse the ones installed with v2rayN.',
-    sponsorTitle: 'Sponsor',
-    sponsorDesc: 'Your support goes directly toward compatibility work, protocol support, and more reliable releases.',
+    downloadDesc: 'Extract the complete ZIP for your platform and launch the app.',
+    downloadExe: 'Choose a macOS / Windows release',
+    latestVersion: 'PortWeaver packages and checksums on <a href="https://github.com/JumeiSama/PortWeaver/releases" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a>',
+    downloadNote: 'macOS 13+ Apple Silicon and Windows 10/11 x64. Both cores are included.',
+    sponsorTitle: 'Support the upstream author',
+    sponsorDesc: 'These links support shao-ye, the original author whose MIT project PortWeaver builds upon.',
     purposeMaintenanceTitle: 'Compatibility upkeep',
-    purposeMaintenanceText: 'Keep pace with changes in v2rayN, mihomo, xray, and Windows so upgrades remain smooth.',
+    purposeMaintenanceText: 'Keep pace with mihomo, Xray, macOS, and Windows so upgrades remain smooth.',
     purposeProtocolsTitle: 'Protocols and usability',
     purposeProtocolsText: 'Improve transport support, node management, diagnostics, and multi-profile workflows.',
     purposeReleaseTitle: 'Reliable releases and docs',
@@ -598,103 +587,6 @@ function applyLanguage(language) {
   });
   document.getElementById('languageCurrent').textContent = lang === 'en' ? 'EN' : '中文';
   localStorage.setItem('mpp-site-language', lang);
-  renderSponsors();
-}
-
-let publicSponsors = null;
-let sponsorLoadState = 'loading';
-
-function safeExternalUrl(value, allowedHosts) {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== 'https:' || !allowedHosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host))) return null;
-    return url.href;
-  } catch {
-    return null;
-  }
-}
-
-function renderSponsors() {
-  const grid = document.getElementById('sponsorGrid');
-  const count = document.getElementById('sponsorCount');
-  if (!grid || !count) return;
-  const language = document.documentElement.lang === 'en' ? 'en' : 'zh-CN';
-  const dict = translations[language];
-  grid.replaceChildren();
-
-  if (sponsorLoadState === 'loading') {
-    count.textContent = dict.sponsorCountLoading;
-    const state = document.createElement('p');
-    state.className = 'sponsor-wall-state';
-    state.textContent = dict.sponsorLoading;
-    grid.appendChild(state);
-    return;
-  }
-  if (sponsorLoadState === 'error' || !Array.isArray(publicSponsors)) {
-    count.textContent = '—';
-    const state = document.createElement('p');
-    state.className = 'sponsor-wall-state';
-    state.textContent = dict.sponsorLoadError;
-    grid.appendChild(state);
-    return;
-  }
-
-  count.textContent = dict.sponsorCount.replace('{count}', String(publicSponsors.length));
-  if (publicSponsors.length === 0) {
-    const state = document.createElement('p');
-    state.className = 'sponsor-wall-state';
-    state.textContent = dict.sponsorEmpty;
-    grid.appendChild(state);
-    return;
-  }
-
-  publicSponsors.forEach(sponsor => {
-    const profileUrl = safeExternalUrl(sponsor.profileUrl, ['github.com']);
-    const avatarUrl = safeExternalUrl(sponsor.avatarUrl, ['githubusercontent.com']);
-    if (!profileUrl || !avatarUrl || typeof sponsor.login !== 'string') return;
-
-    const card = document.createElement('a');
-    card.className = 'sponsor-person';
-    card.href = profileUrl;
-    card.target = '_blank';
-    card.rel = 'noopener';
-
-    const avatar = document.createElement('img');
-    avatar.src = avatarUrl;
-    avatar.alt = '';
-    avatar.loading = 'lazy';
-    avatar.width = 42;
-    avatar.height = 42;
-
-    const info = document.createElement('span');
-    info.className = 'sponsor-person-info';
-    const name = document.createElement('span');
-    name.className = 'sponsor-person-name';
-    name.textContent = sponsor.login;
-    const tier = document.createElement('span');
-    tier.className = 'sponsor-person-tier';
-    const supportType = sponsor.isOneTime ? dict.sponsorOneTime : dict.sponsorMonthly;
-    tier.textContent = sponsor.tierName ? `${sponsor.tierName} · ${supportType}` : supportType;
-
-    info.append(name, tier);
-    card.append(avatar, info);
-    grid.appendChild(card);
-  });
-}
-
-async function loadSponsors() {
-  try {
-    const endpoint = document.body.dataset.sponsorsApi || '/api/sponsors';
-    const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const payload = await response.json();
-    if (!payload || !Array.isArray(payload.sponsors)) throw new Error('Invalid response');
-    publicSponsors = payload.sponsors;
-    sponsorLoadState = 'loaded';
-  } catch {
-    sponsorLoadState = 'error';
-  }
-  renderSponsors();
 }
 
 const languageMenu = document.getElementById('languageMenu');
@@ -726,7 +618,6 @@ document.addEventListener('keydown', event => {
 });
 
 applyLanguage(getLanguage());
-loadSponsors();
 </script>
 </body>
 </html>

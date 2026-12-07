@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 )
+
+// 限制整个应用的同时测速数，节点很多或连续点击时也不会耗尽连接与文件句柄。
+var latencySlots = make(chan struct{}, 8)
 
 // jsonResp 向客户端写出 JSON 响应
 func jsonResp(w http.ResponseWriter, v any) {
@@ -23,9 +25,13 @@ func jsonErr(w http.ResponseWriter, msg string) {
 
 // registerAPI 注册所有 REST 接口路由
 func registerAPI(mux *http.ServeMux, st *AppState) {
+	mux.HandleFunc("/api/activate", func(w http.ResponseWriter, r *http.Request) {
+		showOrOpenAppWindow("http://" + r.Host)
+		w.WriteHeader(http.StatusNoContent)
+	})
 	// 应用标识接口，用于单实例检测
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
-		jsonResp(w, map[string]string{"app": "NodePortProxy"})
+		jsonResp(w, map[string]string{"app": "PortWeaver"})
 	})
 
 	// 界面窗口关闭信标：网页在 pagehide 时通过 sendBeacon 通知，
@@ -54,10 +60,14 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 	mux.HandleFunc("/api/state", func(w http.ResponseWriter, r *http.Request) {
 		st.mu.Lock()
 		resp := map[string]any{
-			"settings": st.Settings,
-			"nodes":    st.Nodes,
-			"running":  core.IsRunning(),
-			"language": normalizeLanguage(st.Language),
+			"configurationRevision": configurationRevision(st),
+			"subscriptions":         st.Subscriptions,
+			"settings":              st.Settings,
+			"nodes":                 st.Nodes,
+			"running":               core.IsRunning(),
+			"language":              normalizeLanguage(st.Language),
+			"cores":                 bundledCoreStatus(),
+			"platform":              platformInfo(),
 		}
 		buf, _ := json.Marshal(resp)
 		st.mu.Unlock()
@@ -122,6 +132,8 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 		})
 	})
 
+	registerSubscriptionAPI(mux, st)
+
 	// 批量导入分享链接，逐行解析，返回成功/失败统计
 	mux.HandleFunc("/api/import", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -134,7 +146,9 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 		st.mu.Lock()
 		existing := map[string]bool{}
 		for _, n := range st.Nodes {
-			existing[n.Link] = true
+			if n.SubscriptionID == "" {
+				existing[n.Link] = true
+			}
 		}
 		added, skipped := 0, 0
 		var failed []string
@@ -156,8 +170,12 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 			st.Nodes = append(st.Nodes, node)
 			added++
 		}
-		_ = st.saveLocked()
+		saveErr := st.saveLocked()
 		st.mu.Unlock()
+		if saveErr != nil {
+			jsonErr(w, "保存配置失败: "+saveErr.Error())
+			return
+		}
 		jsonResp(w, map[string]any{"added": added, "skipped": skipped, "failed": failed})
 	})
 
@@ -172,6 +190,10 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 			jsonErr(w, "请求格式错误")
 			return
 		}
+		if req.Port < 0 || req.Port > 55535 {
+			jsonErr(w, "端口必须在 0-55535 之间")
+			return
+		}
 		st.mu.Lock()
 		defer st.mu.Unlock()
 		for _, n := range st.Nodes {
@@ -182,7 +204,10 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 				if req.Port >= 0 {
 					n.Port = req.Port
 				}
-				_ = st.saveLocked()
+				if err := st.saveLocked(); err != nil {
+					jsonErr(w, "保存配置失败: "+err.Error())
+					return
+				}
 				jsonResp(w, map[string]bool{"ok": true})
 				return
 			}
@@ -212,29 +237,32 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 		}
 		removed := len(st.Nodes) - len(kept)
 		st.Nodes = kept
-		_ = st.saveLocked()
+		saveErr := st.saveLocked()
 		st.mu.Unlock()
+		if saveErr != nil {
+			jsonErr(w, "保存配置失败: "+saveErr.Error())
+			return
+		}
 		jsonResp(w, map[string]int{"removed": removed})
 	})
 
 	// 自动为未分配端口的节点分配端口
 	mux.HandleFunc("/api/assign", func(w http.ResponseWriter, r *http.Request) {
-		count := st.AutoAssignPorts()
+		count, err := st.AutoAssignPorts()
+		if err != nil {
+			jsonErr(w, err.Error())
+			return
+		}
 		jsonResp(w, map[string]int{"assigned": count})
-	})
-
-	// 自动探测 mihomo / xray 内核路径（优先通过运行中的 v2rayN 进程定位）
-	mux.HandleFunc("/api/detect", func(w http.ResponseWriter, r *http.Request) {
-		jsonResp(w, map[string]string{
-			"corePath": detectCorePath(),
-			"xrayPath": detectXrayPath(),
-		})
 	})
 
 	// 启动代理服务（已运行时相当于重启，应用最新配置）
 	mux.HandleFunc("/api/start", func(w http.ResponseWriter, r *http.Request) {
 		// 启动前自动补齐未分配的端口，省去手动点"自动分配"
-		st.AutoAssignPorts()
+		if _, err := st.AutoAssignPorts(); err != nil {
+			jsonErr(w, err.Error())
+			return
+		}
 		if err := core.Start(st); err != nil {
 			jsonErr(w, err.Error())
 			return
@@ -242,8 +270,12 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 		// 记录运行状态，应用下次启动时自动恢复服务
 		st.mu.Lock()
 		st.AutoStart = true
-		_ = st.saveLocked()
+		saveErr := st.saveLocked()
 		st.mu.Unlock()
+		if saveErr != nil {
+			jsonErr(w, "保存配置失败: "+saveErr.Error())
+			return
+		}
 		jsonResp(w, map[string]bool{"ok": true})
 	})
 
@@ -252,8 +284,12 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 		core.Stop()
 		st.mu.Lock()
 		st.AutoStart = false
-		_ = st.saveLocked()
+		saveErr := st.saveLocked()
 		st.mu.Unlock()
+		if saveErr != nil {
+			jsonErr(w, "保存配置失败: "+saveErr.Error())
+			return
+		}
 		jsonResp(w, map[string]bool{"ok": true})
 	})
 
@@ -264,23 +300,38 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 			return
 		}
 		st.mu.Lock()
-		nodes := make([]*Node, len(st.Nodes))
-		copy(nodes, st.Nodes)
+		// 保存值快照，测速期间编辑或删除节点不会与 goroutine 共享可变节点指针。
+		nodes := make([]Node, 0, len(st.Nodes))
+		for _, node := range st.Nodes {
+			nodes = append(nodes, *node)
+		}
 		st.mu.Unlock()
 		var wg sync.WaitGroup
 		for _, n := range nodes {
-			if n.Port <= 0 || n.ParseErr != "" {
+			if n.Disabled || n.Port <= 0 || n.ParseErr != "" {
 				continue
 			}
+			select {
+			case latencySlots <- struct{}{}:
+			case <-r.Context().Done():
+				wg.Wait()
+				return
+			}
 			wg.Add(1)
-			go func(n *Node) {
+			go func(n Node) {
 				defer wg.Done()
+				defer func() { <-latencySlots }()
 				ms, err := TestNode(n.Port)
 				st.mu.Lock()
-				if err != nil {
-					n.DelayMs = -1 // -1 表示测试失败
-				} else {
-					n.DelayMs = ms
+				for _, current := range st.Nodes {
+					// 只更新仍存在且端口没有变化的节点，避免旧结果覆盖新配置。
+					if current.ID == n.ID && current.Port == n.Port {
+						current.DelayMs = ms
+						if err != nil {
+							current.DelayMs = -1
+						}
+						break
+					}
 				}
 				st.mu.Unlock()
 			}(n)
@@ -301,26 +352,21 @@ func registerAPI(mux *http.ServeMux, st *AppState) {
 			jsonErr(w, "请求格式错误")
 			return
 		}
-		if req.CorePath != "" {
-			if _, err := os.Stat(req.CorePath); err != nil {
-				jsonErr(w, "mihomo 内核路径不存在: "+req.CorePath)
-				return
-			}
-		}
-		if req.XrayPath != "" {
-			if _, err := os.Stat(req.XrayPath); err != nil {
-				jsonErr(w, "xray 内核路径不存在: "+req.XrayPath)
-				return
-			}
-		}
-		if req.BasePort <= 0 || req.BasePort > 65000 {
-			jsonErr(w, "起始端口必须在 1-65000 之间")
+		if req.BasePort <= 0 || req.BasePort > 55535 {
+			jsonErr(w, "起始端口必须在 1-55535 之间")
 			return
 		}
+		// 手工路径不再参与运行，避免旧配置覆盖内置内核。
+		req.CorePath = ""
+		req.XrayPath = ""
 		st.mu.Lock()
 		st.Settings = req
-		_ = st.saveLocked()
+		saveErr := st.saveLocked()
 		st.mu.Unlock()
+		if saveErr != nil {
+			jsonErr(w, "保存配置失败: "+saveErr.Error())
+			return
+		}
 		jsonResp(w, map[string]bool{"ok": true})
 	})
 }

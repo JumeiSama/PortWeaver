@@ -6,11 +6,17 @@ runtime/
 *.exe
 *.exe~
 MultiPortProxy
+PortWeaver
 dist/
 
-# 内核（请自行从 v2rayN 复用，禁止打包进仓库）
+# 内核由构建脚本校验并嵌入，不将大型二进制提交到 Git
 mihomo.exe
 xray.exe
+cores/*.gz
+cores/manifest.json
+cores/*-LICENSE.txt
+.cache/
+node_modules/
 
 # 临时与调试文件
 _diag*
@@ -29,3 +35,5 @@ Thumbs.db
 
 # goversioninfo 生成的资源文件（由 CI 现生成，不入库）
 *.syso
+
+__pycache__/

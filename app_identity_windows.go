@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	appUserModelID = "Shaoye.MultiPortProxy"
-	appDisplayName = "MultiPortProxy"
+	appUserModelID = "PortWeaver.Desktop"
+	appDisplayName = "PortWeaver"
 
 	vtLPWSTR = 31
 

@@ -1,7 +1,5 @@
 {
   "settings": {
-    "corePath": "C:\\Program Files\\v2rayN\\bin\\mihomo\\mihomo.exe",
-    "xrayPath": "C:\\Program Files\\v2rayN\\bin\\xray\\xray.exe",
     "allowLan": false,
     "basePort": 20001
   },

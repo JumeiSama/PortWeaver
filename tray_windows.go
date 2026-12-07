@@ -165,9 +165,9 @@ var (
 // 界面窗口标题集合：主界面与独立设置窗口各一组（中/英），用于精确匹配本应用窗口。
 // 设置窗口标题须与 web/settings.html 的 <title>/docTitle 完全一致。
 var (
-	mainWindowTitles     = []string{"多节点端口代理", "MultiPortProxy"}
-	settingsWindowTitles = []string{"设置 - 多节点端口代理", "Settings - MultiPortProxy"}
-	closePromptTitles    = []string{"退出 - 多节点端口代理", "Exit - MultiPortProxy"}
+	mainWindowTitles     = []string{"PortWeaver · 多端口代理", "PortWeaver"}
+	settingsWindowTitles = []string{"设置 - PortWeaver · 多端口代理", "Settings - PortWeaver"}
+	closePromptTitles    = []string{"退出 - PortWeaver · 多端口代理", "Exit - PortWeaver"}
 )
 
 // allWindowTitles 返回主界面 + 设置窗口 + 关闭确认窗口的全部标题（"完全退出"时据此关闭所有界面窗口）。
@@ -192,12 +192,12 @@ func trayText(zhCN, en string) string {
 }
 
 func trayAppName() string {
-	return trayText("多节点端口代理", "MultiPortProxy")
+	return trayText("PortWeaver · 多端口代理", "PortWeaver")
 }
 
 // windowTitleMatches 判断窗口标题是否精确等于 enumTitles（本轮枚举的目标标题集合）中的某一项。
-// 必须用"精确相等"而非"包含"：app 模式窗口标题就是网页 <title>（如"多节点端口代理"/"MultiPortProxy"），
-// 而官网标题"MultiPortProxy · 多节点端口代理"同时包含这两者——用包含匹配会误把用户开着官网的普通浏览器窗口
+// 必须用"精确相等"而非"包含"：app 模式窗口标题就是网页 <title>（如"PortWeaver · 多端口代理"/"PortWeaver"），
+// 而官网标题"PortWeaver · 多端口代理 · 项目主页"同时包含应用名称——用包含匹配会误把用户开着官网的普通浏览器窗口
 // 当成应用窗口，导致还原(缩小)该窗口并误判"应用已打开"。
 func windowTitleMatches(title string) bool {
 	for _, want := range enumTitles {
@@ -231,7 +231,7 @@ func copyUTF16(dst []uint16, s string) {
 
 // loadAppIcon 把嵌入的 app.ico 写到临时文件并加载为 HICON；失败时退回系统默认应用图标
 func loadAppIcon(hInstance uintptr) syscall.Handle {
-	icoPath := filepath.Join(os.TempDir(), "nodeportproxy_tray.ico")
+	icoPath := filepath.Join(os.TempDir(), "portweaver_tray.ico")
 	if err := os.WriteFile(icoPath, appIcoData, 0o644); err == nil {
 		h, _, _ := procLoadImageW.Call(
 			0,
@@ -584,7 +584,7 @@ func runTray(url string, st *AppState) {
 	runtime.LockOSThread()
 
 	hInstance, _, _ := procGetModuleHandleW.Call(0)
-	className := utf16Ptr("NodePortProxyTray")
+	className := utf16Ptr("PortWeaverTray")
 	hIcon := loadAppIcon(hInstance)
 
 	// 注册窗口类

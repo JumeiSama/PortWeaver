@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <title>PortWeaver menu bar template</title>
+  <!-- 模板图只使用不透明黑色；AppKit 根据系统明暗主题自动反色。 -->
+  <g fill="none" stroke="#000" stroke-width="3" stroke-linecap="round">
+    <path d="M5 8 H11 C20 8 16 28 25 28 H31"/>
+    <path d="M5 28 H11 C20 28 16 8 25 8 H31"/>
+  </g>
+  <g fill="#000"><circle cx="5" cy="8" r="3"/><circle cx="31" cy="28" r="3"/><circle cx="5" cy="28" r="3"/><circle cx="31" cy="8" r="3"/></g>
+</svg>

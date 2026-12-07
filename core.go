@@ -4,12 +4,12 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"io"
+	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -18,11 +18,19 @@ import (
 // 应用采用双内核架构：
 //   - mihomo：承载常规协议节点，并提供所有对外的 mixed(http+socks) 监听端口
 //   - xray：仅在存在 xhttp 节点时启动，在内部端口提供 socks 入站，由 mihomo 桥接
+//
+// coreProcess 的 done 在 Wait 完成后关闭，停止时可等待进程真正退出、释放端口。
+type coreProcess struct {
+	cmd  *exec.Cmd
+	done chan struct{}
+}
+
 type CoreManager struct {
+	opMu      sync.Mutex // 串行化启停，避免双击或并发 API 启动两套内核。
 	mu        sync.Mutex
-	cmdMihomo *exec.Cmd // mihomo 进程，nil 表示未运行
-	cmdXray   *exec.Cmd // xray 进程，nil 表示未运行（没有 xhttp 节点时不启动）
-	logs      []string  // 日志环形缓冲（两个内核共用，带前缀区分）
+	cmdMihomo *coreProcess
+	cmdXray   *coreProcess
+	logs      []string
 	running   bool
 }
 
@@ -66,7 +74,7 @@ func (c *CoreManager) IsRunning() bool {
 // listener 通过 proxy 字段直接绑定到对应节点出站。
 // xray 节点在 mihomo 侧表现为一个指向内部桥接端口的 socks5 出站。
 // 注意：JSON 是 YAML 的合法子集，用标准库 json 序列化后直接写成 .yaml 即可，无需第三方 YAML 库。
-func buildMihomoConfig(st *AppState) ([]byte, error) {
+func buildMihomoConfig(st *AppState, readinessPort ...int) ([]byte, error) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 
@@ -78,7 +86,7 @@ func buildMihomoConfig(st *AppState) ([]byte, error) {
 	var listeners []map[string]any
 	usedNames := map[string]bool{}
 	for i, n := range st.Nodes {
-		if n.ParseErr != "" || n.Port <= 0 {
+		if n.Disabled || n.ParseErr != "" || n.Port <= 0 {
 			continue
 		}
 		// 组装该节点的 mihomo 出站配置
@@ -98,10 +106,12 @@ func buildMihomoConfig(st *AppState) ([]byte, error) {
 				proxy[k] = v
 			}
 		}
+		// 显示名称可以来自订阅更新或用户编辑；跨订阅同名时仍须产生唯一的出站名。
+		proxy["name"] = n.Name
 		// mihomo 要求代理名称唯一，重名时追加序号
 		name := fmt.Sprintf("%v", proxy["name"])
-		for usedNames[name] {
-			name = fmt.Sprintf("%s #%d", proxy["name"], i+1)
+		for suffix := i + 1; usedNames[name]; suffix++ {
+			name = fmt.Sprintf("%s #%d", proxy["name"], suffix)
 		}
 		usedNames[name] = true
 		proxy["name"] = name
@@ -116,7 +126,14 @@ func buildMihomoConfig(st *AppState) ([]byte, error) {
 		})
 	}
 	if len(proxies) == 0 {
-		return nil, fmt.Errorf("没有可用的节点（请先导入节点并分配端口）")
+		return nil, fmt.Errorf("没有已启用的可用节点，请先选择节点并启用")
+	}
+	if len(readinessPort) > 0 {
+		// 这个独立的回环入口只用于启动自检，不改动任何节点的出站策略。
+		listeners = append(listeners, map[string]any{
+			"name": "mpp-startup-check", "type": "http", "listen": "127.0.0.1",
+			"port": readinessPort[0], "proxy": "DIRECT",
+		})
 	}
 	cfg := map[string]any{
 		"mode":      "global",
@@ -139,7 +156,7 @@ func buildXrayConfig(st *AppState) ([]byte, bool, error) {
 	var outbounds []map[string]any
 	var rules []map[string]any
 	for _, n := range st.Nodes {
-		if n.ParseErr != "" || n.Core != "xray" || n.Port <= 0 || n.Xray == nil {
+		if n.Disabled || n.ParseErr != "" || n.Core != "xray" || n.Port <= 0 || n.Xray == nil {
 			continue
 		}
 		inTag := fmt.Sprintf("in-%d", n.Port)
@@ -177,161 +194,231 @@ func buildXrayConfig(st *AppState) ([]byte, bool, error) {
 	return data, true, err
 }
 
-// spawnCore 启动一个内核进程并把它的输出（带前缀）接入日志缓冲，
-// 返回进程对象；onExit 在进程退出时回调
-func (c *CoreManager) spawnCore(prefix string, exePath string, args []string, onExit func()) (*exec.Cmd, error) {
-	cmd := exec.Command(exePath, args...)
-	hideWindow(cmd) // 隐藏内核的控制台窗口
+// spawnCore 在启动日志协程前登记进程，避免内核立即退出时出现“已退出却仍运行”的竞态。
+func (c *CoreManager) spawnCore(name, path string, args ...string) (*coreProcess, error) {
+	cmd := exec.Command(path, args...)
+	hideWindow(cmd)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
 	}
 	cmd.Stderr = cmd.Stdout
-	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("%s 启动失败: %v", prefix, err)
+	if err = cmd.Start(); err != nil {
+		stdout.Close()
+		return nil, fmt.Errorf("%s 启动失败: %w", name, err)
 	}
-	c.appendLog(fmt.Sprintf("[应用] %s 内核已启动 (PID %d)", prefix, cmd.Process.Pid))
-	// 后台协程持续读取内核输出写入日志缓冲
-	go func(out io.ReadCloser) {
-		scanner := bufio.NewScanner(out)
-		scanner.Buffer(make([]byte, 64*1024), 64*1024)
+	p := &coreProcess{cmd: cmd, done: make(chan struct{})}
+	c.mu.Lock()
+	if name == "mihomo" {
+		c.cmdMihomo = p
+	} else {
+		c.cmdXray = p
+	}
+	c.mu.Unlock()
+	c.appendLog(fmt.Sprintf("[应用] %s 内核已启动 (PID %d)", name, cmd.Process.Pid))
+	go func() {
+		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 64*1024), 1024*1024)
 		for scanner.Scan() {
-			c.appendLog(prefix + " " + scanner.Text())
+			c.appendLog("[" + name + "] " + scanner.Text())
 		}
-		_ = cmd.Wait()
-		if onExit != nil {
-			onExit()
+		err := cmd.Wait()
+		// 只修改属于这个进程的状态，旧内核的退出回调不能清除重启后的新进程。
+		c.mu.Lock()
+		current := c.cmdMihomo == p || c.cmdXray == p
+		var peer *coreProcess
+		if current {
+			c.running = false
+			if name == "mihomo" {
+				c.cmdMihomo = nil
+				peer = c.cmdXray
+			} else {
+				c.cmdXray = nil
+				peer = c.cmdMihomo
+			}
 		}
-	}(stdout)
-	return cmd, nil
+		c.mu.Unlock()
+		// 双内核是一组：任一意外退出时终止另一方。保留对方指针直至其退出，
+		// 使紧接着的重启仍能等待它释放端口，避免重启偶发报“端口占用”。
+		if peer != nil {
+			_ = peer.cmd.Process.Kill()
+		}
+		c.appendLog(fmt.Sprintf("[应用] %s 已退出: %v", name, err))
+		close(p.done)
+	}()
+	return p, nil
 }
 
-// Start 生成配置并启动内核进程；若已在运行则先停止再启动。
-// 启动顺序：先 xray（如有 xhttp 节点）后 mihomo，保证桥接目标先就绪。
+// Start 使用一致的节点快照生成配置，用户编辑不会与启动流程争用节点字段。
 func (c *CoreManager) Start(st *AppState) error {
-	if c.IsRunning() {
-		c.Stop()
-	}
+	c.opMu.Lock()
+	defer c.opMu.Unlock()
+	c.stopLocked()
 	st.mu.Lock()
-	corePath := st.Settings.CorePath
-	xrayPath := st.Settings.XrayPath
+	snapshot := &AppState{Settings: st.Settings}
+	for _, n := range st.Nodes {
+		copy := *n
+		snapshot.Nodes = append(snapshot.Nodes, &copy)
+	}
 	st.mu.Unlock()
-	if corePath == "" {
-		return fmt.Errorf("未找到 mihomo 内核，请在设置中指定 mihomo.exe 路径")
-	}
-	if _, err := os.Stat(corePath); err != nil {
-		return fmt.Errorf("mihomo 内核路径无效: %s", corePath)
-	}
-	if err := st.validatePorts(); err != nil {
+	if err := snapshot.validatePorts(); err != nil {
 		return err
 	}
-
-	mihomoCfg, err := buildMihomoConfig(st)
+	probe, err := newCoreReadiness(snapshot)
 	if err != nil {
 		return err
 	}
-	xrayCfg, hasXray, err := buildXrayConfig(st)
+	defer probe.close()
+	mihomoCfg, err := buildMihomoConfig(snapshot, probe.port)
 	if err != nil {
 		return err
 	}
-	if hasXray {
-		if xrayPath == "" {
-			return fmt.Errorf("存在 xhttp 节点但未找到 xray 内核，请在设置中指定 xray.exe 路径")
-		}
-		if _, err := os.Stat(xrayPath); err != nil {
-			return fmt.Errorf("xray 内核路径无效: %s", xrayPath)
-		}
-	}
-
-	// 配置和缓存写到应用目录下的 runtime 子目录
-	runtimeDir := filepath.Join(exeDir(), "runtime")
-	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
+	xrayCfg, hasXray, err := buildXrayConfig(snapshot)
+	if err != nil {
 		return err
 	}
-	mihomoCfgPath := filepath.Join(runtimeDir, "config.yaml")
-	if err := os.WriteFile(mihomoCfgPath, mihomoCfg, 0o644); err != nil {
+	corePath, err := resolveBundledCore("mihomo")
+	if err != nil {
 		return err
 	}
-
-	c.mu.Lock()
-	c.logs = nil
-	c.mu.Unlock()
-
-	// 先启动 xray（如需要）
+	var xrayPath string
 	if hasXray {
-		xrayCfgPath := filepath.Join(runtimeDir, "xray.json")
-		if err := os.WriteFile(xrayCfgPath, xrayCfg, 0o644); err != nil {
-			return err
-		}
-		cmdXray, err := c.spawnCore("[xray]", xrayPath, []string{"run", "-c", xrayCfgPath}, func() {
-			c.appendLog("[应用] xray 内核进程已退出")
-		})
+		xrayPath, err = resolveBundledCore("xray")
 		if err != nil {
 			return err
 		}
-		c.mu.Lock()
-		c.cmdXray = cmdXray
-		c.mu.Unlock()
 	}
-
-	// 再启动 mihomo
-	cmdMihomo, err := c.spawnCore("[mihomo]", corePath, []string{"-d", runtimeDir, "-f", mihomoCfgPath}, func() {
-		c.mu.Lock()
-		wasRunning := c.running
-		c.running = false
-		c.cmdMihomo = nil
-		c.mu.Unlock()
-		if wasRunning {
-			c.appendLog("[应用] mihomo 内核进程已退出")
+	// 提前检查监听端口，避免内核遇到占用仍继续运行，界面却误报服务已就绪。
+	for _, n := range snapshot.Nodes {
+		if n.Disabled || n.ParseErr != "" {
+			continue
 		}
-	})
-	if err != nil {
-		c.Stop() // mihomo 启动失败时把已启动的 xray 也停掉
+		ports := []int{n.Port}
+		if n.Core == "xray" {
+			ports = append(ports, internalPort(n.Port))
+		}
+		for _, port := range ports {
+			listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+			if err != nil {
+				return fmt.Errorf("端口 %d 已被占用: %w", port, err)
+			}
+			listener.Close()
+		}
+	}
+	runtimeDir := filepath.Join(appDataDir(), "runtime")
+	mihomoCfgPath := filepath.Join(runtimeDir, "config.yaml")
+	if err = writePrivateFile(mihomoCfgPath, mihomoCfg); err != nil {
 		return err
 	}
 	c.mu.Lock()
-	c.cmdMihomo = cmdMihomo
-	c.running = true
+	c.logs = nil
 	c.mu.Unlock()
-
-	// 短暂等待，确认内核没有因配置错误立即退出
-	time.Sleep(800 * time.Millisecond)
-	if !c.IsRunning() {
-		logs := c.Logs()
-		tail := ""
-		if len(logs) > 0 {
-			tail = logs[len(logs)-1]
+	success := false
+	defer func() {
+		if !success {
+			c.stopLocked()
 		}
-		return fmt.Errorf("内核启动后立即退出，请检查日志: %s", tail)
+	}()
+	var processes []*coreProcess
+	if hasXray {
+		xrayCfgPath := filepath.Join(runtimeDir, "xray.json")
+		if err = writePrivateFile(xrayCfgPath, xrayCfg); err != nil {
+			return err
+		}
+		p, err := c.spawnCore("xray", xrayPath, "run", "-c", xrayCfgPath)
+		if err != nil {
+			return err
+		}
+		processes = append(processes, p)
 	}
-	return nil
+	// 直到子进程即将绑定端口才释放预留，缩短临时端口被其他应用抢占的窗口。
+	probe.reservation.Close()
+	p, err := c.spawnCore("mihomo", corePath, "-d", runtimeDir, "-f", mihomoCfgPath)
+	if err != nil {
+		return err
+	}
+	processes = append(processes, p)
+	// 等待所有对外和桥接端口，而不是固定 sleep；慢机器可等待，配置错误会及时反馈。
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		for _, proc := range processes {
+			select {
+			case <-proc.done:
+				return fmt.Errorf("内核退出，请检查日志: %s", strings.Join(c.Logs(), "\n"))
+			default:
+			}
+		}
+		ready := true
+		for _, n := range snapshot.Nodes {
+			if n.Disabled || n.ParseErr != "" {
+				continue
+			}
+			ports := []int{n.Port}
+			if n.Core == "xray" {
+				ports = append(ports, internalPort(n.Port))
+			}
+			for _, port := range ports {
+				conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 80*time.Millisecond)
+				if err != nil {
+					ready = false
+				} else {
+					conn.Close()
+				}
+			}
+		}
+		if ready && probe.ready() {
+			c.mu.Lock()
+			c.running = c.cmdMihomo != nil && (!hasXray || c.cmdXray != nil)
+			success = c.running
+			c.mu.Unlock()
+			if success {
+				return nil
+			}
+			return fmt.Errorf("内核已退出，请检查日志")
+		}
+		time.Sleep(80 * time.Millisecond)
+	}
+	return fmt.Errorf("等待内核端口就绪超时，请检查日志")
 }
 
-// Stop 停止所有内核进程
 func (c *CoreManager) Stop() {
+	c.opMu.Lock()
+	defer c.opMu.Unlock()
+	c.stopLocked()
+}
+
+// stopLocked 必须持有 opMu；先清状态再终止进程，退出回调不会误伤下一次启动。
+func (c *CoreManager) stopLocked() {
 	c.mu.Lock()
-	cmdMihomo := c.cmdMihomo
-	cmdXray := c.cmdXray
+	processes := []*coreProcess{c.cmdMihomo, c.cmdXray}
 	c.running = false
 	c.cmdMihomo = nil
 	c.cmdXray = nil
 	c.mu.Unlock()
-	if cmdMihomo != nil && cmdMihomo.Process != nil {
-		_ = cmdMihomo.Process.Kill()
+	for _, p := range processes {
+		if p != nil {
+			_ = p.cmd.Process.Kill()
+		}
 	}
-	if cmdXray != nil && cmdXray.Process != nil {
-		_ = cmdXray.Process.Kill()
-	}
-	if cmdMihomo != nil || cmdXray != nil {
-		c.appendLog("[应用] 内核已停止")
+	for _, p := range processes {
+		if p == nil {
+			continue
+		}
+		select {
+		case <-p.done:
+		case <-time.After(3 * time.Second):
+			c.appendLog("[应用] 等待内核退出超时")
+		}
 	}
 }
 
 // TestNode 通过指定本地端口发起一次 HTTP 请求测试节点连通性，返回延迟毫秒数
 func TestNode(port int) (int, error) {
 	proxyURL := &url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", port)}
+	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+	defer transport.CloseIdleConnections() // 每次测试只使用一次连接，及时释放空闲连接与协程。
 	client := &http.Client{
-		Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL)},
+		Transport: transport,
 		Timeout:   8 * time.Second,
 	}
 	start := time.Now()
@@ -340,5 +427,8 @@ func TestNode(port int) (int, error) {
 		return 0, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		return 0, fmt.Errorf("连通性检查返回 HTTP %d", resp.StatusCode)
+	}
 	return int(time.Since(start).Milliseconds()), nil
 }

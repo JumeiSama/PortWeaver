@@ -7,8 +7,8 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -48,20 +48,26 @@ func main() {
 		defer release()
 	}
 
-	// 单实例检测：如果端口上已经跑着本应用，直接打开浏览器并退出
+	// 直接保留已绑定的监听器，消除“检查空闲后重新绑定”的端口竞争窗口。
+	var listener net.Listener
 	port := uiPort
 	for i := 0; i < 10; i++ {
 		ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 		if err == nil {
-			ln.Close()
+			listener = ln
 			break
 		}
 		if isSelfRunning(port) {
-			showOrOpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
+			activateExisting(port)
 			return
 		}
-		port++ // 端口被其它程序占用，顺延
+		port++
 	}
+	if listener == nil {
+		fmt.Fprintln(os.Stderr, "界面端口 23456-23465 均被占用")
+		return
+	}
+	defer listener.Close()
 
 	mux := http.NewServeMux()
 	registerAPI(mux, st)
@@ -96,10 +102,10 @@ func main() {
 		}()
 	}
 
-	fmt.Println("多节点端口代理已启动:", url)
+	fmt.Println("PortWeaver · 多端口代理已启动:", url)
 	// HTTP 服务放到后台 goroutine，主线程留给系统托盘的消息循环
 	go func() {
-		if err := http.ListenAndServe(addr, mux); err != nil {
+		if err := http.Serve(listener, localOnly(mux)); err != nil {
 			fmt.Println("服务启动失败:", err)
 			os.Exit(1)
 		}
@@ -115,7 +121,7 @@ func openExistingInstance() bool {
 	for i := 0; i < 10; i++ {
 		port := uiPort + i
 		if isSelfRunning(port) {
-			showOrOpenAppWindow(fmt.Sprintf("http://127.0.0.1:%d", port))
+			activateExisting(port)
 			return true
 		}
 	}
@@ -133,7 +139,7 @@ func isSelfRunning(port int) bool {
 	buf := make([]byte, 64)
 	n, _ := resp.Body.Read(buf)
 	return resp.StatusCode == 200 && string(buf[:n]) != "" &&
-		string(buf[:n]) != "{}" && containsStr(string(buf[:n]), "NodePortProxy")
+		string(buf[:n]) != "{}" && containsStr(string(buf[:n]), "PortWeaver")
 }
 
 // containsStr 简单的子串判断辅助函数
@@ -146,40 +152,4 @@ func containsStr(s, sub string) bool {
 	return false
 }
 
-// openBrowser 默认用 Chromium 应用模式打开（独立窗口、无地址栏，更像桌面应用）；
-// 用户在托盘设置中选择系统默认浏览器时，会先解析 Windows 默认浏览器，再尽量用独立窗口打开。
-// 不指定 --user-data-dir：沿用用户默认浏览器配置，避免新配置目录触发"同步浏览数据"等首启登录提示；
-// "完全退出"时由 closeAppWindows 按窗口标题精确关闭本应用窗口（见 tray_windows.go）。
-// openBrowser 打开指定界面窗口（titles 为该窗口的标题集合，用于"已打开则聚焦"判断；
-// extra 为追加给浏览器的参数，仅应用模式生效，例如设置窗口用 --window-size 控制尺寸）。
-func openBrowser(titles []string, url string, extra ...string) {
-	browserOpenMu.Lock()
-	defer browserOpenMu.Unlock()
-
-	if focusAppWindow(titles) {
-		applyTaskbarIdentityWhenReady(titles)
-		return
-	}
-	key := titles[0]
-	if time.Since(lastBrowserOpenAt[key]) < 2*time.Second {
-		return
-	}
-	lastBrowserOpenAt[key] = time.Now()
-
-	choice := browserSystem
-	if browserState != nil {
-		choice = browserState.GetBrowserChoice()
-	}
-	if browser, ok := findInstalledBrowser(choice); ok {
-		cmd := exec.Command(browser.Path, browserArgs(browser, url, extra...)...)
-		if cmd.Start() == nil {
-			if browser.AppMode {
-				activeAppBrowserExe = browser.ExeName
-				applyTaskbarIdentityWhenReady(titles)
-			}
-			return
-		}
-	}
-	_ = exec.Command("cmd", "/c", "start", "", url).Start()
-	applyTaskbarIdentityWhenReady(titles)
-}
+func itoa(n int) string { return strconv.Itoa(n) }
