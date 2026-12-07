@@ -90,7 +90,7 @@
     box-shadow: 0 0 0 4px rgba(6,182,212,.12); margin-left: auto;
   }
 
-  header { padding: 90px 0 70px; text-align: center; position: relative; overflow: hidden; }
+  header { padding: 60px 0 44px; text-align: center; position: relative; overflow: hidden; }
   header::before {
     content: ""; position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
     width: 900px; height: 500px; background: radial-gradient(ellipse, rgba(59,130,246,.18), transparent 70%);
@@ -109,28 +109,9 @@
   header .sub { font-size: 18px; color: var(--muted); max-width: 660px; margin: 0 auto 34px; }
   .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 
-  .diagram {
-    margin: 56px auto 0; max-width: 720px; background: var(--bg2); border: 1px solid var(--border);
-    border-radius: 14px; padding: 26px; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px;
-    align-items: center; font-size: 13px; position: relative;
-  }
-  .diagram .col { display: flex; flex-direction: column; gap: 9px; }
-  .diagram .node {
-    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
-    text-align: center; white-space: nowrap;
-  }
-  .diagram .port { color: var(--brand2); font-family: Consolas, monospace; }
-  .diagram .arrow { color: var(--muted); font-size: 18px; text-align: center; }
-  .diagram .core {
-    background: linear-gradient(135deg, rgba(59,130,246,.15), rgba(6,182,212,.12));
-    border: 1px solid rgba(59,130,246,.3); border-radius: 10px; padding: 14px 10px; text-align: center;
-    font-weight: 600;
-  }
-  .diagram .egress { color: var(--accent); }
-
-  section { padding: 70px 0; }
+  section { padding: 44px 0; scroll-margin-top: 62px; }
   .section-title { text-align: center; margin-bottom: 14px; font-size: 32px; font-weight: 700; }
-  .section-desc { text-align: center; color: var(--muted); margin-bottom: 46px; }
+  .section-desc { text-align: center; color: var(--muted); margin-bottom: 28px; }
 
   .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .feature {
@@ -152,103 +133,17 @@
     background: linear-gradient(135deg, var(--bg2), var(--card)); border: 1px solid var(--border);
     border-radius: 18px; padding: 48px; text-align: center; max-width: 640px; margin: 0 auto;
   }
-  .download-box .ver { color: var(--accent); font-family: Consolas, monospace; font-size: 14px; margin-top: 14px; }
   .download-box .note { color: var(--muted); font-size: 13px; margin-top: 18px; }
 
-  .sponsor { text-align: center; }
-  .sponsor .section-desc { margin-bottom: 28px; }
-  .sponsor-purpose {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-    margin: 0 auto 34px; max-width: 920px; text-align: left;
-  }
-  .purpose-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
-  }
-  .purpose-card .purpose-index {
-    display: block; color: var(--brand2); font: 700 12px/1 Consolas, monospace;
-    letter-spacing: .1em; margin-bottom: 14px;
-  }
-  .purpose-card h3 { font-size: 16px; margin-bottom: 7px; }
-  .purpose-card p { color: var(--muted); font-size: 13.5px; }
-  .sponsor .support-label {
-    color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 12px;
-  }
-  .sponsor .sponsors-button {
-    background: #ea4aaa; border-color: #ea4aaa; color: #fff; padding: 11px 22px;
-  }
-  .sponsor .sponsors-button:hover {
-    border-color: #f06aaf; box-shadow: 0 8px 24px rgba(234,74,170,.28);
-  }
-  .sponsor .local-support { margin-top: 38px; }
-  .sponsor .qr-list {
-    display: flex; justify-content: center; gap: 28px; flex-wrap: wrap;
-  }
-  .sponsor .qr {
-    background: #fff; padding: 14px; border-radius: 14px;
-    box-shadow: 0 20px 50px rgba(0,0,0,.4);
-  }
-  .sponsor .qr img { width: 230px; height: 230px; display: block; object-fit: contain; border-radius: 6px; }
-  .sponsor .qr-label { color: var(--text); font-weight: 700; margin-top: 12px; }
-  .sponsor .thanks { color: var(--muted); margin-top: 20px; font-size: 14px; }
-  .sponsor .non-financial {
-    max-width: 680px; margin: 34px auto 0; padding: 16px 20px; border-radius: 12px;
-    color: var(--muted); background: rgba(59,130,246,.07); border: 1px solid rgba(59,130,246,.18);
-    font-size: 13.5px;
-  }
-  .sponsor .non-financial a { color: var(--brand2); font-weight: 700; }
-  .sponsor-wall {
-    max-width: 920px; margin: 54px auto 0; padding-top: 44px;
-    border-top: 1px solid var(--border); text-align: left;
-  }
-  .sponsor-wall-head {
-    display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 20px;
-  }
-  .sponsor-wall-head h3 { font-size: 23px; margin-bottom: 5px; }
-  .sponsor-wall-head p { color: var(--muted); font-size: 13.5px; }
-  .sponsor-count {
-    flex: 0 0 auto; color: var(--brand2); background: rgba(6,182,212,.1);
-    border: 1px solid rgba(6,182,212,.24); border-radius: 999px; padding: 5px 11px;
-    font-size: 12px; font-weight: 700;
-  }
-  .sponsor-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-  }
-  .sponsor-person {
-    display: flex; align-items: center; gap: 13px; min-width: 0;
-    padding: 15px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
-    transition: border-color .2s, transform .2s;
-  }
-  .sponsor-person:hover { border-color: rgba(234,74,170,.58); transform: translateY(-2px); }
-  .sponsor-person img {
-    width: 42px; height: 42px; flex: 0 0 auto; border-radius: 50%; object-fit: cover;
-    background: var(--bg2); border: 1px solid rgba(255,255,255,.08);
-  }
-  .sponsor-person-info { min-width: 0; }
-  .sponsor-person-name {
-    display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--text); font-size: 14px; font-weight: 700;
-  }
-  .sponsor-person-tier {
-    display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--muted); font-size: 12px; margin-top: 2px;
-  }
-  .sponsor-wall-state {
-    grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--muted);
-    border: 1px dashed rgba(138,147,166,.3); border-radius: 12px; font-size: 13.5px;
-  }
-
-  .disclaimer {
-    max-width: 760px; margin: 60px auto 0; padding: 20px 24px; border-radius: 12px;
-    background: var(--bg2); border: 1px solid var(--border); color: var(--muted); font-size: 13px; line-height: 1.8;
-  }
+  .steps { text-align: left; max-width: 480px; margin: 24px auto 0; padding-left: 22px; color: var(--muted); font-size: 14px; }
+  .steps li + li { margin-top: 8px; }
+  :focus-visible { outline: 2px solid var(--brand2); outline-offset: 4px; }
   footer { border-top: 1px solid var(--border); padding: 36px 0; text-align: center; color: var(--muted); font-size: 13px; }
   footer a { color: var(--brand2); }
 
   @media (max-width: 760px) {
     h1 { font-size: 36px; }
     .features { grid-template-columns: 1fr; }
-    .diagram { grid-template-columns: 1fr; gap: 14px; }
-    .diagram .arrow { transform: rotate(90deg); }
     nav .navlink { display: none; }
     nav .wrap { gap: 10px; padding: 0 14px; }
     .btn { padding: 8px 12px; }
@@ -256,10 +151,16 @@
     .language-trigger { padding: 0 10px; }
     .language-list { right: -42px; }
     .download-box { padding: 32px 20px; }
-    .sponsor .qr-list { gap: 18px; }
-    .sponsor-purpose, .sponsor-grid { grid-template-columns: 1fr; }
-    .sponsor-wall-head { align-items: flex-start; }
   }
+  /* 小屏幕压缩导航间距并省略语言装饰图标，保留完整名称与操作入口，避免横向滚动。 */
+  @media (max-width: 360px) {
+    nav .wrap { gap: 8px; padding: 0 12px; }
+    .logo { font-size: 15px; gap: 6px; }
+    .language-trigger svg { display: none; }
+    .language-trigger { gap: 6px; padding: 0 8px; }
+    .language-current { min-width: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -271,7 +172,6 @@
     <a class="navlink" href="#features" data-i18n="navFeatures">特性</a>
     <a class="navlink" href="#screenshot" data-i18n="navScreenshot">截图</a>
     <a class="navlink" href="#download" data-i18n="navDownload">下载</a>
-    <a class="navlink" href="#sponsor" data-i18n="navSponsor">支持上游</a>
     <div class="language-menu" id="languageMenu">
       <button class="language-trigger" id="languageTrigger" type="button" aria-haspopup="true" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -296,45 +196,24 @@
 
 <header>
   <div class="wrap">
-    <span class="tag" data-i18n="heroTag">内置双内核 · macOS Apple Silicon / Windows · 开箱即用</span>
+    <span class="tag" data-i18n="heroTag">内置双内核 · macOS / Windows</span>
     <h1 data-i18n="heroTitle">PortWeaver · 多端口代理</h1>
-    <p class="sub" data-i18n-html="heroSubtitle">把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5 / http，让指纹浏览器的不同环境可以<strong>同时</strong>走不同节点出口。</p>
+    <p class="sub" data-i18n-html="heroSubtitle">从多个订阅中选择节点，为每个节点分配独立的 <strong>HTTP / SOCKS5</strong> 端口。</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/JumeiSama/PortWeaver/releases" data-i18n="downloadWindows">下载 PortWeaver</a>
       <a class="btn" href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener" data-i18n="openSource">GitHub 开源</a>
     </div>
 
-    <div class="diagram">
-      <div class="col">
-        <div class="node" data-i18n="env1">指纹浏览器环境 1</div>
-        <div class="node" data-i18n="env2">指纹浏览器环境 2</div>
-        <div class="node" data-i18n="env3">指纹浏览器环境 3</div>
-      </div>
-      <div class="arrow">→</div>
-      <div class="col">
-        <div class="node"><span class="port">127.0.0.1:20001</span></div>
-        <div class="node"><span class="port">127.0.0.1:20002</span></div>
-        <div class="node"><span class="port">127.0.0.1:20003</span></div>
-      </div>
-      <div class="arrow">→</div>
-      <div class="col">
-        <div class="core" data-i18n-html="coreBox">mihomo / xray<br>内核</div>
-        <div class="node egress" data-i18n-html="egressBox">节点 1 · 2 · 3<br>各自独立出口</div>
-      </div>
-    </div>
   </div>
 </header>
 
 <section id="features">
   <div class="wrap">
     <h2 class="section-title" data-i18n="featuresTitle">核心特性</h2>
-    <p class="section-desc" data-i18n="featuresDesc">为“指纹浏览器多环境、每个环境一个独立节点”而生</p>
+    <p class="section-desc" data-i18n="featuresDesc">选好节点，复制端口，即可连接。</p>
     <div class="features">
       <div class="feature"><div class="icon">🔀</div><h3 data-i18n="featurePortsTitle">多端口映射</h3><p data-i18n="featurePortsText">每个节点独占一个本地端口，同一端口同时支持 socks5 和 http，互不干扰。</p></div>
-      <div class="feature"><div class="icon">📋</div><h3 data-i18n="featureImportTitle">批量导入</h3><p data-i18n="featureImportText">直接粘贴 v2rayN 的节点分享链接，支持多行一次导入，自动分配端口。</p></div>
-      <div class="feature"><div class="icon">🧩</div><h3 data-i18n="featureProtocolTitle">多协议支持</h3><p data-i18n="featureProtocolText">覆盖 VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp。</p></div>
-      <div class="feature"><div class="icon">⚙️</div><h3 data-i18n="featureCoresTitle">双内核架构</h3><p data-i18n="featureCoresText">常规协议走 mihomo，xhttp 节点自动改由 xray 承载并桥接，无需手动配置。</p></div>
-      <div class="feature"><div class="icon">⚡</div><h3 data-i18n="featureLatencyTitle">延迟测试</h3><p data-i18n="featureLatencyText">一键测试每个端口的真实连通性与延迟，节点状态一目了然。</p></div>
+      <div class="feature"><div class="icon">📋</div><h3 data-i18n="featureImportTitle">跨订阅组合</h3><p data-i18n="featureImportText">导入 Clash / v2ray 订阅，混合选择不同订阅中的节点。</p></div>
       <div class="feature"><div class="icon">♻️</div><h3 data-i18n="featureReuseTitle">内置 mihomo / Xray</h3><p data-i18n="featureReuseText">双内核随应用分发，自动校验并释放，无需安装其他客户端或指定内核路径。</p></div>
     </div>
   </div>
@@ -344,7 +223,7 @@
   <div class="wrap shot">
     <h2 class="section-title" data-i18n="screenshotTitle">界面预览</h2>
     <p class="section-desc" data-i18n="screenshotDesc">全新明暗主题界面，macOS 原生 WebKit 窗口，支持搜索、筛选与批量管理</p>
-    <img src="assets/screenshot.png" alt="PortWeaver 应用界面" data-i18n-attr="alt:screenshotAlt">
+    <img loading="lazy" src="assets/screenshot.png" alt="PortWeaver 应用界面" data-i18n-attr="alt:screenshotAlt">
   </div>
 </section>
 
@@ -352,69 +231,23 @@
   <div class="wrap">
     <div class="download-box">
       <h2 class="section-title" style="margin-bottom:10px;" data-i18n="downloadTitle">立即下载</h2>
-      <p class="section-desc" style="margin-bottom:26px;" data-i18n="downloadDesc">选择对应平台的完整 ZIP，解压后打开即可使用</p>
+      <p class="section-desc" style="margin-bottom:26px;" data-i18n="downloadDesc">Mac 选择 DMG，Windows 选择 ZIP。</p>
       <a class="btn primary" style="font-size:15px;padding:13px 28px;" href="https://github.com/JumeiSama/PortWeaver/releases" data-i18n="downloadExe">选择 macOS / Windows 安装包</a>
-      <div class="ver" data-i18n-html="latestVersion">PortWeaver 安装包与校验文件见 <a href="https://github.com/JumeiSama/PortWeaver/releases" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a></div>
+      <ol class="steps">
+        <li data-i18n="stepInstall">Mac 拖入「应用程序」；Windows 解压运行。</li>
+        <li data-i18n="stepSelect">添加订阅，在节点列表启用需要的线路。</li>
+        <li data-i18n="stepStart">启动服务，将节点的本地地址填入应用代理设置。</li>
+      </ol>
       <p class="note" data-i18n="downloadNote">支持 macOS 13+ Apple Silicon 与 Windows 10/11 x64，发行包已内置双内核。</p>
     </div>
   </div>
 </section>
 
-<section id="sponsor" style="background:var(--bg2);">
-  <div class="wrap sponsor">
-    <h2 class="section-title" data-i18n="sponsorTitle">支持上游作者</h2>
-    <p class="section-desc" data-i18n="sponsorDesc">以下入口用于支持原项目作者 shao-ye；PortWeaver 基于其 MIT 开源项目改造。</p>
-    <div class="sponsor-purpose">
-      <article class="purpose-card">
-        <span class="purpose-index">01</span>
-        <h3 data-i18n="purposeMaintenanceTitle">持续兼容维护</h3>
-        <p data-i18n="purposeMaintenanceText">跟进 mihomo、Xray、macOS 和 Windows 环境变化，减少升级后的使用断层。</p>
-      </article>
-      <article class="purpose-card">
-        <span class="purpose-index">02</span>
-        <h3 data-i18n="purposeProtocolsTitle">协议与体验改进</h3>
-        <p data-i18n="purposeProtocolsText">完善新传输协议支持、节点管理、故障提示和多环境工作流。</p>
-      </article>
-      <article class="purpose-card">
-        <span class="purpose-index">03</span>
-        <h3 data-i18n="purposeReleaseTitle">可靠发布与文档</h3>
-        <p data-i18n="purposeReleaseText">维护官网、下载校验、双语文档和社区支持，让使用过程更安心。</p>
-      </article>
-    </div>
-    <div>
-      <p class="support-label" data-i18n="internationalSupport">国际用户</p>
-      <a class="btn sponsors-button" href="https://github.com/sponsors/shao-ye" target="_blank" rel="noopener" data-i18n="githubSponsors">通过 GitHub Sponsors 赞助</a>
-    </div>
-    <div class="local-support">
-      <p class="support-label" data-i18n="mainlandSupport">中国大陆用户</p>
-    </div>
-    <div class="qr-list">
-      <div>
-        <div class="qr"><img src="assets/donate-wechat.jpg" alt="微信赞赏码" data-i18n-attr="alt:wechatAlt"></div>
-        <div class="qr-label" data-i18n="wechatPay">微信赞赏</div>
-      </div>
-      <div>
-        <div class="qr"><img src="assets/donate-alipay.png" alt="支付宝收款码" data-i18n-attr="alt:alipayAlt"></div>
-        <div class="qr-label" data-i18n="alipay">支付宝</div>
-      </div>
-    </div>
-    <p class="thanks" data-i18n="thanks">微信或支付宝扫一扫 · 感谢每一份支持</p>
-    <p class="non-financial" data-i18n-html="nonFinancialSupport">暂时不方便赞助也完全没关系。给项目一个 <a href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener">Star</a>、提交问题或分享真实使用反馈，同样非常有帮助。</p>
-
-
-  </div>
-</section>
-
-<div class="wrap">
-  <div class="disclaimer" data-i18n-html="disclaimer">
-    <strong>免责声明：</strong>本工具仅用于在本机对你自己拥有合法使用权的代理节点做端口管理与分发，方便多环境调试等技术用途。使用者须遵守所在国家和地区的法律法规，并对自己的使用行为负全部责任。作者不对任何滥用行为承担责任。
-  </div>
-</div>
-
 <footer>
   <div class="wrap">
-    PortWeaver · MIT License ·
-    <a href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener">GitHub</a>
+    PortWeaver · <a href="https://github.com/JumeiSama/PortWeaver/blob/main/LICENSE">MIT License</a> ·
+    <a href="https://github.com/JumeiSama/PortWeaver" target="_blank" rel="noopener">GitHub</a> ·
+    <a href="https://github.com/JumeiSama/PortWeaver/issues" data-i18n="feedback">问题反馈</a>
   </div>
 </footer>
 
@@ -423,136 +256,64 @@ const translations = {
   'zh-CN': {
     pageTitle: 'PortWeaver · 多端口代理 · 项目主页',
     metaDescription: '把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5/http，适合指纹浏览器多环境同时使用不同节点。内置 mihomo / Xray 双内核，支持 macOS Apple Silicon 与 Windows。',
+    feedback: '问题反馈',
     navFeatures: '特性',
     navScreenshot: '截图',
     navDownload: '下载',
-    navSponsor: '支持上游',
-    heroTag: '内置双内核 · macOS Apple Silicon / Windows · 开箱即用',
+    heroTag: '内置双内核 · macOS / Windows',
     heroTitle: 'PortWeaver · 多端口代理',
-    heroSubtitle: '把多个代理节点分别映射到本机不同端口，每个端口同时提供 socks5 / http，让指纹浏览器的不同环境可以<strong>同时</strong>走不同节点出口。',
+    heroSubtitle: '从多个订阅中选择节点，为每个节点分配独立的 <strong>HTTP / SOCKS5</strong> 端口。',
     downloadWindows: '下载 PortWeaver',
     openSource: 'GitHub 开源',
-    env1: '指纹浏览器环境 1',
-    env2: '指纹浏览器环境 2',
-    env3: '指纹浏览器环境 3',
-    coreBox: 'mihomo / xray<br>内核',
-    egressBox: '节点 1 · 2 · 3<br>各自独立出口',
     featuresTitle: '核心特性',
-    featuresDesc: '为“指纹浏览器多环境、每个环境一个独立节点”而生',
+    featuresDesc: '选好节点，复制端口，即可连接。',
     featurePortsTitle: '多端口映射',
     featurePortsText: '每个节点独占一个本地端口，同一端口同时支持 socks5 和 http，互不干扰。',
-    featureImportTitle: '批量导入',
-    featureImportText: '直接粘贴 v2rayN 的节点分享链接，支持多行一次导入，自动分配端口。',
-    featureProtocolTitle: '多协议支持',
-    featureProtocolText: '覆盖 VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp。',
-    featureCoresTitle: '双内核架构',
-    featureCoresText: '常规协议走 mihomo，xhttp 节点自动改由 xray 承载并桥接，无需手动配置。',
-    featureLatencyTitle: '延迟测试',
-    featureLatencyText: '一键测试每个端口的真实连通性与延迟，节点状态一目了然。',
+    featureImportTitle: '跨订阅组合',
+    featureImportText: '导入 Clash / v2ray 订阅，混合选择不同订阅中的节点。',
     featureReuseTitle: '内置 mihomo / Xray',
     featureReuseText: '双内核随应用分发，自动校验并释放，无需安装其他客户端或指定内核路径。',
     screenshotTitle: '界面预览',
     screenshotDesc: '全新明暗主题界面，macOS 原生 WebKit 窗口，支持搜索、筛选与批量管理',
     screenshotAlt: 'PortWeaver 应用界面',
     downloadTitle: '立即下载',
-    downloadDesc: '选择对应平台的完整 ZIP，解压后打开即可使用',
+    downloadDesc: 'Mac 选择 DMG，Windows 选择 ZIP。',
     downloadExe: '选择 macOS / Windows 安装包',
-    latestVersion: 'PortWeaver 安装包与校验文件见 <a href="https://github.com/JumeiSama/PortWeaver/releases" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a>',
+    stepInstall: 'Mac 拖入「应用程序」；Windows 解压运行。',
+    stepSelect: '添加订阅，在节点列表启用需要的线路。',
+    stepStart: '启动服务，将节点的本地地址填入应用代理设置。',
     downloadNote: '支持 macOS 13+ Apple Silicon 与 Windows 10/11 x64，发行包已内置双内核。',
-    sponsorTitle: '支持上游作者',
-    sponsorDesc: '以下入口用于支持原项目作者 shao-ye；PortWeaver 基于其 MIT 开源项目改造。',
-    purposeMaintenanceTitle: '持续兼容维护',
-    purposeMaintenanceText: '跟进 mihomo、Xray、macOS 和 Windows 环境变化，减少升级后的使用断层。',
-    purposeProtocolsTitle: '协议与体验改进',
-    purposeProtocolsText: '完善新传输协议支持、节点管理、故障提示和多环境工作流。',
-    purposeReleaseTitle: '可靠发布与文档',
-    purposeReleaseText: '维护官网、下载校验、双语文档和社区支持，让使用过程更安心。',
-    internationalSupport: '国际用户',
-    githubSponsors: '通过 GitHub Sponsors 赞助',
-    mainlandSupport: '中国大陆用户',
-    wechatAlt: '微信赞赏码',
-    wechatPay: '微信赞赏',
-    alipayAlt: '支付宝收款码',
-    alipay: '支付宝',
-    thanks: '微信或支付宝扫一扫 · 感谢每一份支持',
-    nonFinancialSupport: '暂时不方便赞助也完全没关系。给项目一个 <a href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener">Star</a>、提交问题或分享真实使用反馈，同样非常有帮助。',
-    sponsorWallTitle: '感谢公开赞助者',
-    sponsorWallDesc: '这里仅展示选择公开身份的 GitHub Sponsors 支持者。',
-    sponsorCountLoading: '读取中',
-    sponsorCount: '{count} 位支持者',
-    sponsorLoading: '正在加载公开赞助者…',
-    sponsorEmpty: '鸣谢墙正在等待第一位公开赞助者。感谢每一份支持，无论金额大小。',
-    sponsorLoadError: '赞助者名单暂时无法加载，请稍后再试。',
-    sponsorOneTime: '一次性支持',
-    sponsorMonthly: '月度支持',
-    disclaimer: '<strong>免责声明：</strong>本工具仅用于在本机对你自己拥有合法使用权的代理节点做端口管理与分发，方便多环境调试等技术用途。使用者须遵守所在国家和地区的法律法规，并对自己的使用行为负全部责任。作者不对任何滥用行为承担责任。'
   },
   en: {
     pageTitle: 'PortWeaver · Multi-node Port Proxy · Website',
     metaDescription: 'Map multiple proxy nodes to separate local ports. Each port supports socks5/http, ideal for multi-profile antidetect browser workflows. Includes mihomo / Xray cores for macOS Apple Silicon and Windows.',
+    feedback: 'Feedback',
     navFeatures: 'Features',
     navScreenshot: 'Screenshot',
     navDownload: 'Download',
-    navSponsor: 'Support upstream',
-    heroTag: 'Bundled cores · macOS Apple Silicon / Windows · Ready to use',
+    heroTag: 'Bundled cores · macOS / Windows',
     heroTitle: 'PortWeaver · Multi-port Proxy',
-    heroSubtitle: 'Map multiple proxy nodes to different local ports. Each port serves socks5 / http so separate browser profiles can use different exits <strong>at the same time</strong>.',
+    heroSubtitle: 'Choose nodes from multiple subscriptions, each with a separate local <strong>HTTP / SOCKS5</strong> port.',
     downloadWindows: 'Download PortWeaver',
     openSource: 'Open source on GitHub',
-    env1: 'Browser profile 1',
-    env2: 'Browser profile 2',
-    env3: 'Browser profile 3',
-    coreBox: 'mihomo / xray<br>core',
-    egressBox: 'Node 1 · 2 · 3<br>independent exits',
     featuresTitle: 'Core Features',
-    featuresDesc: 'Built for multi-profile browsers where each profile needs its own proxy node',
+    featuresDesc: 'Choose your nodes, copy their ports, and connect.',
     featurePortsTitle: 'Multiple local ports',
     featurePortsText: 'Each node gets its own local port. The same port supports both socks5 and http without interference.',
-    featureImportTitle: 'Bulk import',
-    featureImportText: 'Paste v2rayN share links directly. Import many lines at once and assign ports automatically.',
-    featureProtocolTitle: 'Protocol coverage',
-    featureProtocolText: 'Supports VLESS / VMess / Trojan / Shadowsocks / Hysteria2 / VLESS-xhttp.',
-    featureCoresTitle: 'Dual-core design',
-    featureCoresText: 'Regular protocols use mihomo. xhttp nodes are automatically handled by xray and bridged back.',
-    featureLatencyTitle: 'Latency testing',
-    featureLatencyText: 'Test real connectivity and latency for every local port in one click.',
+    featureImportTitle: 'Combine subscriptions',
+    featureImportText: 'Import Clash / v2ray subscriptions and combine selected nodes from different sources.',
     featureReuseTitle: 'Bundled mihomo / Xray',
     featureReuseText: 'Both cores ship with the app, are verified and extracted automatically, and require no external client or path selection.',
     screenshotTitle: 'Interface Preview',
     screenshotDesc: 'Light/dark themes, search and batch actions, with a native WebKit window on macOS.',
     screenshotAlt: 'PortWeaver application interface',
     downloadTitle: 'Download',
-    downloadDesc: 'Extract the complete ZIP for your platform and launch the app.',
+    downloadDesc: 'Choose the DMG for Mac or the ZIP for Windows.',
     downloadExe: 'Choose a macOS / Windows release',
-    latestVersion: 'PortWeaver packages and checksums on <a href="https://github.com/JumeiSama/PortWeaver/releases" style="color:var(--brand2)" target="_blank" rel="noopener">GitHub Releases</a>',
+    stepInstall: 'Mac: drag into Applications. Windows: extract and run.',
+    stepSelect: 'Add subscriptions and enable the nodes you want.',
+    stepStart: 'Start the service and use each local address in your app’s proxy settings.',
     downloadNote: 'macOS 13+ Apple Silicon and Windows 10/11 x64. Both cores are included.',
-    sponsorTitle: 'Support the upstream author',
-    sponsorDesc: 'These links support shao-ye, the original author whose MIT project PortWeaver builds upon.',
-    purposeMaintenanceTitle: 'Compatibility upkeep',
-    purposeMaintenanceText: 'Keep pace with mihomo, Xray, macOS, and Windows so upgrades remain smooth.',
-    purposeProtocolsTitle: 'Protocols and usability',
-    purposeProtocolsText: 'Improve transport support, node management, diagnostics, and multi-profile workflows.',
-    purposeReleaseTitle: 'Reliable releases and docs',
-    purposeReleaseText: 'Maintain the website, checksums, bilingual documentation, and community support.',
-    internationalSupport: 'International support',
-    githubSponsors: 'Sponsor on GitHub',
-    mainlandSupport: 'Mainland China',
-    wechatAlt: 'WeChat reward QR code',
-    wechatPay: 'WeChat',
-    alipayAlt: 'Alipay payment QR code',
-    alipay: 'Alipay',
-    thanks: 'Scan with WeChat or Alipay · Thank you for the support',
-    nonFinancialSupport: 'Sponsorship is always optional. A <a href="https://github.com/shao-ye/MultiPortProxy" target="_blank" rel="noopener">GitHub Star</a>, a clear bug report, or thoughtful feedback helps just as much.',
-    sponsorWallTitle: 'Thanks to public sponsors',
-    sponsorWallDesc: 'Only GitHub Sponsors supporters who choose a public identity are shown here.',
-    sponsorCountLoading: 'Loading',
-    sponsorCount: '{count} supporters',
-    sponsorLoading: 'Loading public sponsors…',
-    sponsorEmpty: 'The wall is ready for its first public sponsor. Every contribution is appreciated.',
-    sponsorLoadError: 'The sponsor list is temporarily unavailable. Please try again later.',
-    sponsorOneTime: 'One-time support',
-    sponsorMonthly: 'Monthly support',
-    disclaimer: '<strong>Disclaimer:</strong> This tool is only for managing and distributing proxy nodes that you are legally entitled to use on your own machine, for technical workflows such as multi-profile testing. You are responsible for complying with applicable laws and regulations. The author assumes no liability for misuse.'
   }
 };
 
